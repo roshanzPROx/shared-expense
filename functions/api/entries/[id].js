@@ -1,7 +1,7 @@
 // /api/entries/:id
 //   PATCH  edit one transaction
 //   DELETE delete one transaction
-import { json, readJson, clean, toClient, HttpError } from "../../../lib/entries.js";
+import { json, readJson, clean, toClient, HttpError, tidyAttachments } from "../../../lib/entries.js";
 
 export async function onRequestPatch({ request, env, params }) {
   const row = clean(await readJson(request));
@@ -16,6 +16,6 @@ export async function onRequestPatch({ request, env, params }) {
 }
 
 export async function onRequestDelete({ env, params }) {
-  await env.DB.prepare("DELETE FROM entries WHERE id = ?1").bind(params.id).run();
+  await env.DB.batch([env.DB.prepare("DELETE FROM entries WHERE id = ?1").bind(params.id), ...tidyAttachments(env.DB)]);
   return json({ ok: true });
 }

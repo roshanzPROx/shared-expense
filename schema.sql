@@ -14,3 +14,14 @@ CREATE TABLE IF NOT EXISTS entries (
 );
 CREATE INDEX IF NOT EXISTS entries_by_date ON entries (spent_on DESC, created_at DESC);
 CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT NOT NULL);
+
+-- Screenshots attached to transactions (stored as small compressed JPEGs).
+CREATE TABLE IF NOT EXISTS attachments (
+  id TEXT PRIMARY KEY,
+  entry_id TEXT NOT NULL,
+  created_at TEXT NOT NULL,
+  size INTEGER NOT NULL,
+  orphaned_at TEXT,          -- set when its transaction is deleted; cleaned up a day later
+  data TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS attachments_by_entry ON attachments (entry_id);

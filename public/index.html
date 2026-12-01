@@ -113,9 +113,11 @@
   .tx .mid{flex:1;min-width:0;display:flex;flex-direction:column}
   .tx .t{font-weight:700;font-size:16.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .tx .s{font-size:14px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .tx .r{text-align:right;flex:none;display:flex;flex-direction:column}
-  .tx .amt{font-family:var(--display);font-weight:600;font-size:18px;line-height:1.2}
-  .tx .eff{font-size:13.5px;font-weight:600}
+  .tx .r{text-align:right;flex:none;display:flex;flex-direction:column;align-items:flex-end}
+  .tx .amt{font-family:var(--display);font-weight:600;font-size:19px;line-height:1.15}
+  .tx .eff{font-size:12.5px;font-weight:600}
+  .clip{display:inline-flex;align-items:center;gap:2px;margin-left:6px;color:var(--muted);vertical-align:-2px}
+  .clip svg{width:14px;height:14px}
   .t-A{color:var(--a-text)} .t-B{color:var(--b-text)} .t-ok{color:var(--ok)}
   .empty{padding:28px 22px;text-align:center;color:var(--muted);font-size:15.5px}
   .empty .ic{margin:0 auto 10px;width:52px;height:52px;border-radius:18px;background:var(--paper);color:var(--faint)}
@@ -128,8 +130,10 @@
   /* ── add button ── */
   .bar{position:fixed;left:0;right:0;bottom:0;padding:18px 18px calc(14px + env(safe-area-inset-bottom));z-index:10;
        background:linear-gradient(to top,var(--paper) 58%,rgba(242,243,247,0))}
-  .add{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;max-width:424px;margin:0 auto;padding:16px;border:0;border-radius:999px;
-       background:var(--ink);color:#fff;font-size:17px;font-weight:600;cursor:pointer;box-shadow:0 12px 26px -8px rgba(31,42,68,.55)}
+  .bar-in{display:flex;gap:10px;max-width:424px;margin:0 auto}
+  .add{flex:1.55;display:flex;align-items:center;justify-content:center;gap:8px;padding:16px 12px;border:0;border-radius:999px;
+       background:var(--ink);color:#fff;font-size:17px;font-weight:600;cursor:pointer;box-shadow:0 12px 26px -8px rgba(31,42,68,.55);white-space:nowrap}
+  .add.repay{flex:1;background:var(--ok);box-shadow:0 12px 26px -8px rgba(35,104,71,.55)}
 
   /* ── sheets & dialogs ── */
   .overlay{position:fixed;inset:0;background:rgba(24,31,52,.45);display:none;align-items:flex-end;justify-content:center;z-index:20}
@@ -161,13 +165,45 @@
   input[type=text]:focus,input[type=password]:focus,input[type=date]:focus{border-color:var(--ink)}
   input[type=date]{min-height:52px}
   input::placeholder{color:#A3A9B8}
-  .kinds{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-  .kind{display:flex;flex-direction:column;gap:8px;align-items:flex-start;padding:12px 13px;border:2px solid var(--line);border-radius:18px;cursor:pointer;min-width:0}
+  .kinds{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+  .kind{display:flex;flex-direction:column;gap:8px;align-items:flex-start;padding:11px 10px;border:2px solid var(--line);border-radius:18px;cursor:pointer;min-width:0}
   .kind input{position:absolute;opacity:0;pointer-events:none}
   .kind .ic{width:38px;height:38px;border-radius:12px;background:var(--paper);color:var(--muted)}
   .kind .ic svg{width:19px;height:19px}
-  .kind b{display:block;font-size:16px;font-weight:600;line-height:1.2}
-  .kind small{display:block;color:var(--muted);font-size:13.5px;line-height:1.3;margin-top:2px}
+  .kind b{display:block;font-size:15px;font-weight:600;line-height:1.2}
+  .kind small{display:block;color:var(--muted);font-size:12.5px;line-height:1.3;margin-top:2px}
+  .tx.repay{background:#F5FBF7}
+  /* repayment screen: its own look, like a payment app */
+  .sheet.repay-sheet{padding:0}
+  .repay-hero{position:relative;overflow:hidden;color:#fff;padding:8px 20px 22px;background:linear-gradient(160deg,#4AAE7F,#215F43)}
+  .repay-hero > *:not(.guilloche){position:relative}
+  .repay-hero .guilloche{right:-130px;top:-120px;bottom:auto;opacity:.16}
+  .repay-hero .grab{background:rgba(255,255,255,.35)}
+  .repay-hero .sheet-head h3{color:#fff}
+  .repay-hero .iconbtn{background:rgba(255,255,255,.16);color:#fff}
+  .flow{display:flex;align-items:flex-start;justify-content:center;gap:10px;margin:14px 0 12px}
+  .flow-person{display:flex;flex-direction:column;align-items:center;gap:6px;width:116px;min-width:0;text-align:center}
+  .flow-person b{font-weight:600;font-size:17px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-top:4px}
+  .flow-person small{font-size:13px;opacity:.8;margin-top:-6px}
+  .av.big{width:60px;height:60px;font-size:26px;box-shadow:0 0 0 3px rgba(255,255,255,.92)}
+  .swap{width:46px;height:46px;margin-top:7px;border-radius:50%;border:0;background:rgba(255,255,255,.18);color:#fff;display:grid;place-items:center;cursor:pointer;flex:none}
+  .rp-owed{font-size:14.5px;background:rgba(255,255,255,.16);border-radius:999px;padding:7px 16px;width:max-content;max-width:100%;margin:0 auto;text-align:center}
+  .rp-body{padding:16px 20px calc(20px + env(safe-area-inset-bottom))}
+  .rp-amount{display:flex;justify-content:center;align-items:center;gap:2px;padding:4px 0 0;min-height:84px}
+  .rp-amount span{font-family:var(--display);font-weight:600;font-size:40px;color:var(--faint);padding-top:4px}
+  .rp-amount input{border:0;outline:none;background:none;font-family:var(--display);font-weight:800;font-size:62px;color:var(--ink);text-align:center;
+                   width:2ch;min-width:1.4ch;max-width:82%;padding:8px 0 0;font-variant-numeric:tabular-nums}
+  .rp-amount input::placeholder{color:#C9CEDA}
+  .rp-line{width:120px;height:3px;border-radius:3px;background:var(--ok);margin:0 auto 4px;opacity:.85}
+  .rp-chips{display:flex;justify-content:center;gap:8px;flex-wrap:wrap;margin:12px 0 18px;min-height:6px}
+  .rp-chip{border:1.5px solid #CBE7D7;background:var(--ok-soft);color:var(--ok);border-radius:999px;padding:8px 15px;font-weight:600;font-size:14.5px;cursor:pointer}
+  .repay-sheet input[type=text]:focus,.repay-sheet input[type=date]:focus{border-color:var(--ok)}
+  .rp-row{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:12px}
+  .rp-row label{font-size:14px;font-weight:600;color:var(--muted)}
+  .rp-row input[type=date]{width:auto;flex:0 1 200px;min-width:0}
+  .rp-after{margin:18px 0 14px;padding:13px 16px;border-radius:16px;background:var(--ok-soft);font-size:15.5px;text-align:center;color:var(--ink)}
+  .rp-after b{font-weight:700}
+  .btn.pay{background:var(--ok);color:#fff;font-size:18px;padding:17px}
   #note{font-weight:700}
   #note::placeholder{font-weight:400}
   .share-box{margin-top:10px;padding:14px;border-radius:18px;background:var(--paper)}
@@ -181,6 +217,27 @@
   .kind:has(input:checked) .ic{background:var(--ink);color:#fff}
   .kind:has(input:focus-visible){outline:3px solid var(--a);outline-offset:2px}
   .preview{margin:18px 0 14px;padding:14px 16px;border-radius:16px;background:var(--paper);font-size:16px}
+  .split-row{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:4px 0;font-size:15.5px}
+  .split-row > span:first-child{display:flex;align-items:center;gap:8px;color:var(--muted);min-width:0}
+  .split-row.strong > span:first-child{color:var(--ink);font-weight:600}
+  .split-row .av{width:24px;height:24px;font-size:12px}
+  .split-row b, .split-row > span:last-child{font-variant-numeric:tabular-nums;white-space:nowrap}
+  .split-row.strong b{font-family:var(--display);font-size:19px}
+  .split-foot{border-top:1px dashed #D3D8E3;margin-top:8px;padding-top:9px;font-size:14.5px;color:var(--muted);line-height:1.45}
+  .split-foot b{font-weight:700}
+  /* screenshots */
+  .shots{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+  .shot{position:relative;aspect-ratio:3/4;border-radius:14px;overflow:hidden;background:var(--paper)}
+  .shot .open{display:block;width:100%;height:100%;border:0;padding:0;background:none;cursor:zoom-in}
+  .shot img{width:100%;height:100%;object-fit:cover;display:block}
+  .shot .x{position:absolute;top:5px;right:5px;width:26px;height:26px;border-radius:50%;border:0;background:rgba(24,31,52,.78);color:#fff;display:grid;place-items:center;cursor:pointer}
+  .shot.loading::after{content:"";position:absolute;inset:0;background:linear-gradient(100deg,transparent 20%,rgba(255,255,255,.7) 50%,transparent 80%);background-size:200% 100%;animation:shimmer 1.1s linear infinite}
+  @keyframes shimmer{from{background-position:150% 0}to{background-position:-50% 0}}
+  .shot-add{aspect-ratio:3/4;border-radius:14px;border:2px dashed #CDD2DE;background:none;color:var(--muted);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-size:13px;font-weight:600;cursor:pointer}
+  .shots-note{font-size:13.5px;color:var(--muted);margin:8px 2px 0}
+  .viewer{position:fixed;inset:0;z-index:45;background:rgba(10,13,24,.94);display:flex;align-items:center;justify-content:center;padding:calc(60px + env(safe-area-inset-top)) 12px calc(20px + env(safe-area-inset-bottom))}
+  .viewer img{max-width:100%;max-height:100%;object-fit:contain;border-radius:8px}
+  .viewer .iconbtn{position:absolute;top:calc(12px + env(safe-area-inset-top));right:14px;background:rgba(255,255,255,.14);color:#fff;box-shadow:none}
   .preview .sub{color:var(--muted);font-size:14.5px;margin-top:2px}
   .preview b{font-weight:700}
   .actions{display:grid;gap:10px}
@@ -223,6 +280,7 @@
   .dialog.neutral .d-ic{background:var(--a-soft);color:var(--a-text)}
   .dialog.neutral #cOk{background:var(--ink)}
 
+  @media (max-width:360px){ .add{font-size:15.5px;padding:15px 8px} .kind small{display:none} }
   @media (max-width:360px){ .brand h1{font-size:21px} .logo{width:40px;height:40px;border-radius:13px} .amount{font-size:56px} .person{padding:12px} .kv{font-size:13.5px}
                             .eff-name{display:none} .wrap{padding-left:14px;padding-right:14px} }
   @media (prefers-reduced-motion:reduce){ *{animation:none !important;transition:none !important} }
@@ -262,32 +320,37 @@
   <div class="status" id="status"><i></i><span></span><button type="button" class="link" id="refreshBtn" hidden>Refresh</button></div>
 </div>
 
-<div class="bar">
+<div class="bar"><div class="bar-in">
   <button class="add" id="addBtn">
     <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
-    Add transaction
+    Add expense
   </button>
-</div>
+  <button class="add repay" id="repayBtn">
+    <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h14l-3-3M20 16H6l3 3"/></svg>
+    Repayment
+  </button>
+</div></div>
 
 <!-- New / edit transaction -->
 <div class="overlay" id="entryOverlay">
   <form class="sheet" id="entryForm" novalidate autocomplete="off">
     <div class="grab"></div>
-    <div class="sheet-head"><h3 id="entryTitle">New transaction</h3><button type="button" class="iconbtn" data-close aria-label="Close">
+    <div class="sheet-head"><h3 id="entryTitle">New expense</h3><button type="button" class="iconbtn" data-close aria-label="Close">
       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
 
-    <label class="f">Paid by</label>
+    <label class="f" id="payerLabel">Who paid?</label>
     <div class="payer" id="payerSeg">
       <button type="button" class="A" data-payer="A"></button>
       <button type="button" class="B" data-payer="B"></button>
     </div>
 
-    <label class="f" for="amount">Amount</label>
+    <label class="f" for="amount" id="amountLabel">How much was paid?</label>
     <div class="money"><span>₹</span><input id="amount" inputmode="decimal" placeholder="0" class="num"></div>
 
-    <label class="f" for="note">Reason</label>
+    <label class="f" for="note" id="noteLabel">Reason</label>
     <input type="text" id="note" maxlength="80" placeholder="e.g. Groceries, rent, dinner">
 
+    <div id="splitSection">
     <label class="f">How to split</label>
     <div class="kinds">
       <label class="kind"><input type="radio" name="kind" value="half">
@@ -298,19 +361,21 @@
         <span><b>Full payment</b><small data-k="full"></small></span></label>
       <label class="kind"><input type="radio" name="kind" value="custom">
         <span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20l4-1L19 8a2.1 2.1 0 0 0-3-3L5 16z"/><path d="M14 7l3 3"/></svg></span>
-        <span><b>Custom amount</b><small data-k="custom"></small></span></label>
-      <label class="kind"><input type="radio" name="kind" value="settle">
-        <span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h14l-3-3M20 16H6l3 3"/></svg></span>
-        <span><b>Repayment</b><small data-k="settle"></small></span></label>
+        <span><b>Custom</b><small data-k="custom"></small></span></label>
     </div>
     <div class="share-box" id="shareBox" hidden>
       <label class="f" for="share" id="shareLabel">Their share</label>
       <div class="money"><span>₹</span><input id="share" inputmode="decimal" placeholder="0" class="num"></div>
       <div class="share-hint" id="shareHint"></div>
     </div>
+    </div>
 
     <label class="f" for="date">Date</label>
     <input type="date" id="date">
+
+    <label class="f" id="shotsLabel">Screenshots <i>(optional, up to 4)</i></label>
+    <div class="shots" id="shots"></div>
+    <div class="shots-note" id="shotsNote" hidden></div>
 
     <div class="preview" id="preview"></div>
     <div class="actions">
@@ -321,6 +386,43 @@
     </div>
   </form>
 </div>
+
+<!-- Repayment screen -->
+<div class="overlay" id="repayOverlay">
+  <form class="sheet repay-sheet" id="repayForm" novalidate autocomplete="off">
+    <div class="repay-hero" id="repayHero">
+      <div class="grab"></div>
+      <div class="sheet-head"><h3 id="repayTitle">Pay back</h3><button type="button" class="iconbtn" data-close aria-label="Close">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+      <div class="flow">
+        <div class="flow-person" id="rpFrom"></div>
+        <button type="button" class="swap" id="rpSwap" aria-label="Swap who is paying">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h14l-3-3M20 16H6l3 3"/></svg></button>
+        <div class="flow-person" id="rpTo"></div>
+      </div>
+      <div class="rp-owed" id="rpOwed"></div>
+    </div>
+    <div class="rp-body">
+      <div class="rp-amount"><span>₹</span><input id="rpAmount" inputmode="decimal" placeholder="0" aria-label="Amount being paid back"></div>
+      <div class="rp-line"></div>
+      <div class="rp-chips" id="rpChips"></div>
+      <input type="text" id="rpNote" maxlength="80" placeholder="Add a note, e.g. UPI transfer or cash" aria-label="Note">
+      <div class="rp-row"><label for="rpDate">Date</label><input type="date" id="rpDate"></div>
+      <label class="f">Payment screenshot <i>(optional)</i></label>
+      <div class="shots" id="rpShots"></div>
+      <div class="shots-note" id="rpShotsNote" hidden></div>
+      <div class="rp-after" id="rpAfter"></div>
+      <div class="actions">
+        <button type="submit" class="btn pay" id="rpSave">Pay back</button>
+        <button type="button" class="btn danger" id="rpDelete" hidden>
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg>
+          Delete repayment</button>
+      </div>
+    </div>
+  </form>
+</div>
+
+<input type="file" id="shotFile" accept="image/*" multiple hidden>
 
 <!-- Settings -->
 <div class="overlay" id="settingsOverlay">
@@ -344,6 +446,7 @@
     <label class="f">Start over</label>
     <div class="actions"><button class="btn danger" id="clearBtn">Delete all transactions</button></div>
     <p class="hint" id="modeInfo"></p>
+    <p class="hint" id="storageInfo" hidden></p>
     <div class="actions" id="lockPhoneWrap" hidden><button class="btn quiet" id="lockPhoneBtn">Lock this phone</button></div>
   </div>
 </div>
@@ -359,6 +462,13 @@
       <button type="button" class="btn danger-solid" id="cOk">Delete</button>
     </div>
   </div>
+</div>
+
+<!-- Screenshot viewer -->
+<div class="viewer" id="viewer" hidden>
+  <img id="viewerImg" alt="Attached screenshot">
+  <button type="button" class="iconbtn" id="viewerClose" aria-label="Close">
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
 </div>
 
 <!-- Passcode screen (only shown when a passcode is set in Cloudflare) -->
@@ -529,33 +639,37 @@ const localStore = (() => {
 })();
 
 /* ---------- storage: Cloudflare (the /api functions + D1) ---------- */
-async function srv(method, path, body) {
+async function call(method, path, body, type = "application/json", cache = "no-store") {
   let res;
   try {
-    res = await fetch("/api" + path, {
-      method, cache: "no-store",
-      headers: { "content-type": "application/json", "x-passcode": passcode },
-      body: body === undefined ? undefined : JSON.stringify(body)
-    });
+    res = await fetch("/api" + path, { method, cache, headers: { "content-type": type, "x-passcode": passcode }, body });
   } catch (e) { throw new Error("Couldn't reach the server. Check your internet connection."); }
   if (res.status === 401) { passcode = ""; ls.set(K.pass, ""); showLock("Enter the passcode to continue."); throw new Error("Passcode needed"); }
-  let data = null;
-  try { data = await res.json(); } catch (e) {}
-  if (!res.ok) throw new Error((data && data.error) || "Server error " + res.status);
-  return data;
+  if (!res.ok) {
+    let msg = "Server error " + res.status;
+    try { msg = (await res.json()).error || msg; } catch (e) {}
+    throw new Error(msg);
+  }
+  return res;
 }
+async function srv(method, path, body) {
+  const res = await call(method, path, body === undefined ? undefined : JSON.stringify(body));
+  try { return await res.json(); } catch (e) { return null; }
+}
+let storageInfo = null;
 const pick = r => ({ payer: r.payer, kind: r.kind, amount: r.amount, share: r.kind === "custom" ? r.share : null, note: r.note || "", spent_on: r.spent_on });
+const withId = r => (typeof r.id === "string" && /^[A-Za-z0-9_-]{6,64}$/.test(r.id) ? { id: r.id } : {});
 function applyServerNames(n) {
   if (n && typeof n.A === "string" && typeof n.B === "string" && n.A && n.B) { names = { A: n.A, B: n.B }; ls.set(K.names, names); }
 }
 const serverStore = {
-  async list() { const d = await srv("GET", "/entries"); applyServerNames(d.names); return d.entries; },
+  async list() { const d = await srv("GET", "/entries"); applyServerNames(d.names); storageInfo = d.storage || null; return d.entries; },
   add: e => srv("POST", "/entries", e),
   restore: row => srv("POST", "/entries", { ...pick(row), id: row.id, created_at: row.created_at }),
   update: (id, e) => srv("PATCH", "/entries/" + encodeURIComponent(id), e),
   remove: id => srv("DELETE", "/entries/" + encodeURIComponent(id)),
   clear: () => srv("DELETE", "/entries"),
-  replaceAll: rows => srv("PUT", "/entries", rows.map(r => ({ ...pick(r), created_at: r.created_at }))),
+  replaceAll: rows => srv("PUT", "/entries", rows.map(r => ({ ...pick(r), ...withId(r), created_at: r.created_at }))),
   addMany: rows => srv("POST", "/entries", rows.map(r => ({ ...pick(r), id: r.id, created_at: r.created_at })))
 };
 const store = () => (MODE === "server" ? serverStore : localStore);
@@ -672,18 +786,24 @@ function renderSummary() {
   wrap.hidden = false;
 }
 
+const CLIP = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5l-8.4 8.4a5.5 5.5 0 0 1-7.8-7.8l8.4-8.4a3.7 3.7 0 0 1 5.2 5.2l-8.4 8.4a1.8 1.8 0 0 1-2.6-2.6l7.8-7.8"/></svg>';
+function clipHTML(e) {
+  const n = (e.attachments || []).length;
+  return n ? `<span class="clip" title="${n} screenshot${n > 1 ? "s" : ""}">${CLIP}${n}</span>` : "";
+}
+
 function rowHTML(e) {
   const p = e.payer, o = other(p), paise = toPaise(e.amount);
   if (e.kind === "settle") {
-    return `<button class="tx" data-id="${esc(e.id)}">${icon("repay", "ok")}
-      <span class="mid"><span class="t">${esc(e.note || "Repayment")}</span><span class="s">${esc(names[p])} paid ${esc(names[o])} back</span></span>
-      <span class="r"><span class="amt num t-ok">${money(paise)}</span><span class="eff t-ok">repaid</span></span></button>`;
+    return `<button class="tx repay" data-id="${esc(e.id)}">${icon("repay", "ok")}
+      <span class="mid"><span class="t">${esc(e.note || "Repayment")}</span><span class="s">${esc(names[p])} paid ${esc(names[o])} back${clipHTML(e)}</span></span>
+      <span class="r"><span class="eff t-ok">Repaid</span><span class="amt num t-ok">${money(paise)}</span></span></button>`;
   }
   const owed = owedOf(e, paise);
   const how = e.kind === "half" ? "half split" : e.kind === "custom" ? "custom split" : "full payment";
   return `<button class="tx" data-id="${esc(e.id)}">${icon(categoryOf(e.note), p)}
-    <span class="mid"><span class="t">${esc(e.note || "Expense")}</span><span class="s">Paid by ${esc(names[p])}, ${how}</span></span>
-    <span class="r"><span class="amt num">${money(paise)}</span><span class="eff t-${o}"><span class="eff-name">${esc(names[o])} </span>owes ${money(owed)}</span></span></button>`;
+    <span class="mid"><span class="t">${esc(e.note || "Expense")}</span><span class="s">${esc(names[p])} paid ${money(paise)}, ${how}${clipHTML(e)}</span></span>
+    <span class="r"><span class="eff t-${o}"><span class="eff-name">${esc(names[o])} </span>owes</span><span class="amt num t-${o}">${money(owed)}</span></span></button>`;
 }
 
 function renderList() {
@@ -691,7 +811,7 @@ function renderList() {
   $("#count").textContent = entries.length ? entries.length + (entries.length === 1 ? " transaction" : " transactions") : "";
   if (!loaded) { list.innerHTML = ""; return; }
   if (!entries.length) {
-    list.innerHTML = `<div class="card empty">${icon("empty", "")}<b>No transactions yet</b>When one of you pays for something, tap Add transaction and it will appear here.</div>`;
+    list.innerHTML = `<div class="card empty">${icon("empty", "")}<b>No transactions yet</b>When one of you pays for something, tap Add expense. When one of you pays the other back, tap Repayment.</div>`;
     return;
   }
   const groups = [];
@@ -730,6 +850,7 @@ document.querySelectorAll(".overlay").forEach(o => {
 });
 document.addEventListener("keydown", e => {
   if (e.key !== "Escape") return;
+  if (!$("#viewer").hidden) { closeViewer(); return; }
   const open = document.querySelectorAll(".overlay.open");
   if (open.length) closeOverlay(open[open.length - 1]); // close only the top one
 });
@@ -757,22 +878,173 @@ $("#cOk").addEventListener("click", () => {
 });
 $("#cCancel").addEventListener("click", () => closeOverlay($("#confirmOverlay")));
 
-/* ---------- new / edit transaction ---------- */
+/* ---------- screenshots ---------- */
+const MAX_SHOTS = 4;
+const shotCache = new Map(), shotLoading = new Map();
+let shotDraft = { keep: [], remove: [], add: [] };
+const SHOT_UI = {
+  entry: { box: "#shots", note: "#shotsNote", overlay: "#entryOverlay" },
+  repay: { box: "#rpShots", note: "#rpShotsNote", overlay: "#repayOverlay" }
+};
+let shotUI = SHOT_UI.entry;
+
+function loadShot(id) {
+  if (shotCache.has(id)) return Promise.resolve(shotCache.get(id));
+  if (!shotLoading.has(id)) {
+    shotLoading.set(id, call("GET", "/attachments/" + encodeURIComponent(id), undefined, "text/plain", "default")
+      .then(r => r.text()).then(d => { shotCache.set(id, d); return d; })
+      .finally(() => shotLoading.delete(id)));
+  }
+  return shotLoading.get(id);
+}
+
+// Shrinks a photo or screenshot on the phone before upload (max ~1800px, JPEG), so each is usually 100–300 KB.
+async function shrinkImage(file) {
+  const url = URL.createObjectURL(file);
+  try {
+    const img = await new Promise((res, rej) => {
+      const i = new Image();
+      i.onload = () => res(i);
+      i.onerror = () => rej(new Error("That file isn't an image this phone can open"));
+      i.src = url;
+    });
+    let side = 1800, quality = 0.78, out = "";
+    for (let step = 0; step < 8; step++) {
+      const scale = Math.min(1, side / Math.max(img.naturalWidth, img.naturalHeight));
+      const w = Math.max(1, Math.round(img.naturalWidth * scale)), h = Math.max(1, Math.round(img.naturalHeight * scale));
+      const c = document.createElement("canvas"); c.width = w; c.height = h;
+      const ctx = c.getContext("2d"); ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, w, h); ctx.drawImage(img, 0, 0, w, h);
+      out = c.toDataURL("image/jpeg", quality);
+      if (out.length <= 650000) return out;
+      if (quality > 0.56) quality -= 0.1; else side = Math.round(side * 0.8);
+    }
+    if (out.length <= 1300000) return out;
+    throw new Error("That image is too large to attach");
+  } finally { URL.revokeObjectURL(url); }
+}
+
+function renderShots() {
+  const box = $(shotUI.box), note = $(shotUI.note);
+  if (MODE !== "server") {
+    box.innerHTML = "";
+    note.textContent = "Screenshots can be attached once the app runs on Cloudflare with the database connected.";
+    note.hidden = false;
+    return;
+  }
+  note.hidden = true;
+  const items = [...shotDraft.keep.map(id => ({ id, src: shotCache.get(id) })), ...shotDraft.add.map(a => ({ key: a.key, src: a.data }))];
+  const X = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>';
+  box.innerHTML = items.map(it => `
+    <div class="shot${it.src ? "" : " loading"}" data-id="${esc(it.id || "")}" data-key="${esc(it.key || "")}">
+      <button type="button" class="open" aria-label="View screenshot">${it.src ? `<img alt="" src="${it.src}">` : ""}</button>
+      <button type="button" class="x" aria-label="Remove screenshot">${X}</button>
+    </div>`).join("") +
+    (items.length < MAX_SHOTS ? `<button type="button" class="shot-add">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="3"/><circle cx="9" cy="10" r="1.6"/><path d="M21 16l-5-5-8 8"/></svg>Add</button>` : "");
+  shotDraft.keep.filter(id => !shotCache.has(id)).forEach(id =>
+    loadShot(id).then(() => { if ($(shotUI.overlay).classList.contains("open")) renderShots(); }).catch(() => {}));
+}
+
+function onShotsClick(e) {
+  if (e.target.closest(".shot-add")) { $("#shotFile").click(); return; }
+  const tile = e.target.closest(".shot"); if (!tile) return;
+  const { id, key } = tile.dataset;
+  if (e.target.closest(".x")) {
+    if (id) { shotDraft.keep = shotDraft.keep.filter(x => x !== id); shotDraft.remove.push(id); }
+    else shotDraft.add = shotDraft.add.filter(a => a.key !== key);
+    renderShots();
+    return;
+  }
+  const src = id ? shotCache.get(id) : (shotDraft.add.find(a => a.key === key) || {}).data;
+  if (src) openViewer(src);
+}
+$("#shots").addEventListener("click", onShotsClick);
+$("#rpShots").addEventListener("click", onShotsClick);
+
+$("#shotFile").addEventListener("change", async ev => {
+  const files = [...ev.target.files]; ev.target.value = "";
+  const room = MAX_SHOTS - shotDraft.keep.length - shotDraft.add.length;
+  if (files.length > room) toast(`You can attach up to ${MAX_SHOTS} screenshots`);
+  for (const f of files.slice(0, Math.max(0, room))) {
+    try { shotDraft.add.push({ key: uid(), data: await shrinkImage(f) }); renderShots(); }
+    catch (err) { toast(err.message); }
+  }
+});
+
+function openViewer(src) { $("#viewerImg").src = src; $("#viewer").hidden = false; }
+function closeViewer() { $("#viewer").hidden = true; $("#viewerImg").removeAttribute("src"); }
+$("#viewer").addEventListener("click", closeViewer);
+
+// Uploads new screenshots and removes deleted ones after the transaction itself is saved.
+async function syncShots(entryId) {
+  let failed = 0;
+  for (const id of shotDraft.remove) {
+    try { await call("DELETE", "/attachments/" + encodeURIComponent(id)); } catch (e) { failed++; }
+  }
+  for (const a of shotDraft.add) {
+    try {
+      const res = await call("POST", "/attachments?entry=" + encodeURIComponent(entryId), a.data, "text/plain");
+      const { id } = await res.json();
+      shotCache.set(id, a.data);
+    } catch (e) { failed++; }
+  }
+  return failed;
+}
+
+/* ---------- saving & deleting (shared by both screens) ---------- */
+let busy = false;
+async function persist(row, id, btn) {
+  let saved = { id };
+  if (id) await store().update(id, row); else saved = await store().add(row);
+  let failed = 0;
+  if (MODE === "server" && (shotDraft.add.length || shotDraft.remove.length)) {
+    btn.textContent = shotDraft.add.length ? "Uploading screenshots…" : "Saving…";
+    failed = await syncShots(saved.id);
+  }
+  return failed;
+}
+const shotFailMsg = n => `Saved, but ${n} screenshot${n > 1 ? "s" : ""} didn't upload. Open it and try again.`;
+
+function describe(e) {
+  const what = e.note ? `“${esc(e.note)}”` : (e.kind === "settle" ? "This repayment" : "This expense");
+  return e.kind === "settle"
+    ? `${what}, <b>${money(toPaise(e.amount))}</b> from ${esc(names[e.payer])} to ${esc(names[other(e.payer)])} on ${shortDate(e.spent_on)}`
+    : `${what}, <b>${money(toPaise(e.amount))}</b> paid by ${esc(names[e.payer])} on ${shortDate(e.spent_on)}`;
+}
+async function deleteWithConfirm(e, overlay) {
+  if (!e) return;
+  const word = e.kind === "settle" ? "repayment" : "expense";
+  const ok = await confirmDelete({ title: `Delete this ${word}?`, body: `${describe(e)}. The balance will be recalculated without it.` });
+  if (!ok) return;
+  try {
+    await store().remove(e.id);
+    closeOverlay(overlay);
+    await reload();
+    const Word = word[0].toUpperCase() + word.slice(1);
+    toast(`${Word} deleted`, { label: "Undo", fn: async () => {
+      try { await store().restore(e); await reload(); toast(`${Word} restored`); } catch (err) { toast(err.message); }
+    } });
+  } catch (err) { toast(err.message); }
+}
+
+/* ---------- expense screen ---------- */
 const form = $("#entryForm"), saveBtn = $("#saveBtn"), deleteBtn = $("#deleteBtn");
 let draft = { id: null, payer: "A", kind: "half" };
-let busy = false;
-const saveLabel = () => (draft.id ? "Save changes" : draft.kind === "settle" ? "Save repayment" : "Save transaction");
+const saveLabel = () => (draft.id ? "Save changes" : "Save expense");
 
 function openEntry(entry, preset) {
+  if (entry && entry.kind === "settle") return openRepay(entry);
   const e = entry || Object.assign({ payer: "A", kind: "half", amount: "", note: "", spent_on: todayISO() }, preset || {});
   draft = { id: entry ? entry.id : null, payer: e.payer, kind: e.kind };
-  $("#entryTitle").textContent = entry ? "Edit transaction" : (e.kind === "settle" ? "Record repayment" : "New transaction");
+  $("#entryTitle").textContent = entry ? "Edit expense" : "New expense";
   $("#amount").value = e.amount === "" ? "" : String(Number(e.amount));
   $("#note").value = e.note || "";
   $("#share").value = e.kind === "custom" && e.share ? String(Number(e.share)) : "";
   $("#date").value = String(e.spent_on || todayISO()).slice(0, 10);
   form.querySelector(`input[name=kind][value=${e.kind}]`).checked = true;
   deleteBtn.hidden = !entry;
+  shotDraft = { keep: entry ? [...(entry.attachments || [])] : [], remove: [], add: [] };
+  shotUI = SHOT_UI.entry; renderShots();
   syncEntryUI();
   openOverlay("entryOverlay");
   form.scrollTop = 0;
@@ -788,40 +1060,41 @@ function syncEntryUI() {
   });
   form.querySelector("[data-k=half]").textContent = `${names[o]} owes half`;
   form.querySelector("[data-k=full]").textContent = `${names[o]} owes all of it`;
-  form.querySelector("[data-k=custom]").textContent = `You type ${names[o]}'s share`;
-  form.querySelector("[data-k=settle]").textContent = `${names[p]} pays ${names[o]} back`;
+  form.querySelector("[data-k=custom]").textContent = `Type ${names[o]}'s share`;
   draft.kind = form.querySelector("input[name=kind]:checked").value;
   $("#shareBox").hidden = draft.kind !== "custom";
+  $("#amountLabel").textContent = `How much did ${names[p]} pay?`;
   $("#shareLabel").textContent = `How much does ${names[o]} owe?`;
   if (!busy) saveBtn.textContent = saveLabel();
   updatePreview();
 }
 
 function updatePreview() {
-  const pv = $("#preview");
+  const pv = $("#preview"), hint = $("#shareHint");
   const amt = parseAmount($("#amount").value);
-  if (!(amt > 0)) { pv.innerHTML = `<div class="sub" style="margin:0">Enter an amount to see the new balance.</div>`; $("#shareHint").textContent = ""; return; }
+  if (!(amt > 0)) { pv.innerHTML = `<div class="sub" style="margin:0">Enter an amount to see who owes what.</div>`; hint.textContent = ""; return; }
   const p = draft.payer, o = other(p), paise = toPaise(amt);
+  let otherShare = paise, custom = null;
   if (draft.kind === "custom") {
-    const sh = parseAmount($("#share").value), hint = $("#shareHint");
-    if (!(sh > 0) || toPaise(sh) > paise) {
-      hint.textContent = sh > 0 ? `That's more than the ₹${amt.toLocaleString("en-IN")} paid. Enter up to ${money(paise)}.` : `Enter an amount up to ${money(paise)}.`;
-      hint.classList.toggle("bad", sh > 0);
-      pv.innerHTML = `<div class="sub" style="margin:0">Enter ${esc(names[o])}'s share to see the new balance.</div>`;
+    custom = parseAmount($("#share").value);
+    if (!(custom > 0) || toPaise(custom) > paise) {
+      hint.textContent = custom > 0 ? `That's more than the ${money(paise)} paid. Enter up to ${money(paise)}.` : `Enter an amount up to ${money(paise)}.`;
+      hint.classList.toggle("bad", custom > 0);
+      pv.innerHTML = `<div class="sub" style="margin:0">Enter ${esc(names[o])}'s share to see who owes what.</div>`;
       return;
     }
-    hint.classList.remove("bad");
-    hint.textContent = `${names[p]}'s own share: ${money(paise - toPaise(sh))}`;
-  }
-  const custom = draft.kind === "custom" ? parseAmount($("#share").value) : null;
-  const effect = draft.kind === "custom" ? `${esc(names[o])}'s share: <b>${money(toPaise(custom))}</b>`
-    : draft.kind === "half" ? `${esc(names[o])}'s share: <b>${money(paise / 2)}</b>`
-    : draft.kind === "full" ? `${esc(names[o])}'s share: <b>${money(paise)}</b>`
-    : `${esc(names[p])} pays back <b>${money(paise)}</b>`;
+    hint.classList.remove("bad"); hint.textContent = "";
+    otherShare = toPaise(custom);
+  } else if (draft.kind === "half") otherShare = paise / 2;
+
   const t = calc([...entries.filter(e => e.id !== draft.id), { payer: p, kind: draft.kind, amount: amt, share: custom }]);
   const bal = isSettled(t.net) ? "all settled up"
     : `${esc(names[t.net > 0 ? "B" : "A"])} owes ${esc(names[t.net > 0 ? "A" : "B"])} ${money(t.net)}`;
-  pv.innerHTML = `${effect}<div class="sub">Balance after saving: ${bal}</div>`;
+  pv.innerHTML = `
+    <div class="split-row strong"><span>${av(p)}${esc(names[p])} paid</span><b>${money(paise)}</b></div>
+    <div class="split-row"><span>${esc(names[p])}'s share</span><span>${money(paise - otherShare)}</span></div>
+    <div class="split-row"><span>${esc(names[o])}'s share</span><span>${money(otherShare)}</span></div>
+    <div class="split-foot"><b class="t-${o}">${esc(names[o])} owes ${esc(names[p])} ${money(otherShare)}</b> for this.<br>Balance after saving: ${bal}</div>`;
 }
 
 $("#payerSeg").addEventListener("click", e => {
@@ -848,48 +1121,107 @@ form.addEventListener("submit", async ev => {
   const editing = !!draft.id;
   busy = true; saveBtn.disabled = true; saveBtn.textContent = "Saving…";
   try {
-    if (editing) await store().update(draft.id, row); else await store().add(row);
+    const failed = await persist(row, draft.id, saveBtn);
     ls.set(K.lastPayer, row.payer);
     closeOverlay($("#entryOverlay"));
     await reload();
-    toast(editing ? "Changes saved" : row.kind === "settle" ? "Repayment saved" : "Transaction saved");
+    toast(failed ? shotFailMsg(failed) : editing ? "Changes saved" : "Expense saved");
   } catch (err) { toast(err.message || "Couldn't save. Try again."); }
   finally { busy = false; saveBtn.disabled = false; saveBtn.textContent = saveLabel(); }
 });
+deleteBtn.addEventListener("click", () => deleteWithConfirm(entries.find(x => x.id === draft.id), $("#entryOverlay")));
 
-function describe(e) {
-  const what = e.note ? `“${esc(e.note)}”` : (e.kind === "settle" ? "This repayment" : "This expense");
-  return `${what}, <b>${money(toPaise(e.amount))}</b> paid by ${esc(names[e.payer])} on ${shortDate(e.spent_on)}`;
+/* ---------- repayment screen ---------- */
+const rpForm = $("#repayForm"), rpSave = $("#rpSave"), rpDelete = $("#rpDelete");
+let rp = { id: null, payer: "A" };
+// What `p` owes the other person right now, in paise (negative: the other person owes `p`).
+const owedBy = (p, skipId) => { const t = calc(entries.filter(e => e.id !== skipId)); return p === "B" ? t.net : -t.net; };
+$("#repayHero").insertAdjacentHTML("afterbegin", $("#balance .guilloche").outerHTML);
+
+function openRepay(entry, preset) {
+  const t = calc(entries);
+  const debtor = isSettled(t.net) ? (ls.get(K.lastPayer, "A") === "B" ? "B" : "A") : (t.net > 0 ? "B" : "A");
+  const e = entry || Object.assign({ payer: debtor, amount: "", note: "", spent_on: todayISO() }, preset || {});
+  rp = { id: entry ? entry.id : null, payer: e.payer };
+  $("#repayTitle").textContent = entry ? "Edit repayment" : "Pay back";
+  $("#rpAmount").value = e.amount === "" ? "" : String(Number(e.amount));
+  $("#rpNote").value = e.note || "";
+  $("#rpDate").value = String(e.spent_on || todayISO()).slice(0, 10);
+  rpDelete.hidden = !entry;
+  shotDraft = { keep: entry ? [...(entry.attachments || [])] : [], remove: [], add: [] };
+  shotUI = SHOT_UI.repay; renderShots();
+  syncRepayUI();
+  openOverlay("repayOverlay");
+  rpForm.scrollTop = 0;
+  if (!entry) $("#rpAmount").focus({ preventScroll: true });
 }
 
-deleteBtn.addEventListener("click", async () => {
-  const e = entries.find(x => x.id === draft.id);
-  if (!e) return;
-  const ok = await confirmDelete({
-    title: "Delete this transaction?",
-    body: `${describe(e)}. The balance will be recalculated without it.`
-  });
-  if (!ok) return;
-  try {
-    await store().remove(e.id);
-    closeOverlay($("#entryOverlay"));
-    await reload();
-    toast("Transaction deleted", { label: "Undo", fn: async () => {
-      try { await store().restore(e); await reload(); toast("Transaction restored"); } catch (err) { toast(err.message); }
-    } });
-  } catch (err) { toast(err.message); }
+function syncRepayUI() {
+  const p = rp.payer, o = other(p);
+  const big = k => `<span class="av ${k} big" aria-hidden="true">${esc(initial(names[k]))}</span>`;
+  $("#rpFrom").innerHTML = `${big(p)}<b>${esc(names[p])}</b><small>pays back</small>`;
+  $("#rpTo").innerHTML = `${big(o)}<b>${esc(names[o])}</b><small>receives</small>`;
+  const owes = owedBy(p, rp.id);
+  $("#rpOwed").textContent = owes >= 1 ? `${names[p]} owes ${names[o]} ${money(owes)}`
+    : owes <= -1 ? `${names[p]} doesn't owe anything. ${names[o]} owes ${names[p]} ${money(-owes)}.`
+    : "Nobody owes anything right now";
+  const chips = [];
+  if (owes >= 1) {
+    chips.push({ v: Math.round(owes) / 100, label: `Full ${money(owes)}` });
+    if (owes >= 2) chips.push({ v: Math.round(owes / 2) / 100, label: `Half ${money(Math.round(owes / 2))}` });
+  }
+  $("#rpChips").innerHTML = chips.map(c => `<button type="button" class="rp-chip" data-amount="${c.v}">${c.label}</button>`).join("");
+  sizeAmount(); updateRepayAfter();
+}
+function sizeAmount() {
+  const i = $("#rpAmount");
+  i.style.width = (Math.max(1, (i.value || i.placeholder).length) + 0.4) + "ch";
+}
+function updateRepayAfter() {
+  const amt = parseAmount($("#rpAmount").value), box = $("#rpAfter");
+  if (!(amt > 0)) { box.textContent = "Enter how much is being paid back."; if (!busy) rpSave.textContent = rp.id ? "Save changes" : "Pay back"; return; }
+  const t = calc([...entries.filter(e => e.id !== rp.id), { payer: rp.payer, kind: "settle", amount: amt }]);
+  box.innerHTML = isSettled(t.net) ? `<b class="t-ok">All settled up</b> after this`
+    : `After this, <b>${esc(names[t.net > 0 ? "B" : "A"])} owes ${esc(names[t.net > 0 ? "A" : "B"])} ${money(t.net)}</b>`;
+  if (!busy) rpSave.textContent = rp.id ? "Save changes" : `Pay back ${money(toPaise(amt))}`;
+}
+$("#rpSwap").addEventListener("click", () => { rp.payer = other(rp.payer); syncRepayUI(); });
+$("#rpChips").addEventListener("click", e => {
+  const c = e.target.closest(".rp-chip"); if (!c) return;
+  $("#rpAmount").value = c.dataset.amount; sizeAmount(); updateRepayAfter();
 });
+$("#rpAmount").addEventListener("input", () => { sizeAmount(); updateRepayAfter(); });
 
+rpForm.addEventListener("submit", async ev => {
+  ev.preventDefault();
+  if (busy) return;
+  const amt = parseAmount($("#rpAmount").value);
+  if (!(amt > 0)) { toast("Enter the amount being paid back"); $("#rpAmount").focus(); return; }
+  const row = { payer: rp.payer, kind: "settle", amount: amt, share: null, note: $("#rpNote").value.trim(), spent_on: $("#rpDate").value || todayISO() };
+  const editing = !!rp.id;
+  busy = true; rpSave.disabled = true; rpSave.textContent = "Saving…";
+  try {
+    const failed = await persist(row, rp.id, rpSave);
+    closeOverlay($("#repayOverlay"));
+    await reload();
+    toast(failed ? shotFailMsg(failed) : editing ? "Changes saved" : "Repayment saved");
+  } catch (err) { toast(err.message || "Couldn't save. Try again."); }
+  finally { busy = false; rpSave.disabled = false; updateRepayAfter(); }
+});
+rpDelete.addEventListener("click", () => deleteWithConfirm(entries.find(x => x.id === rp.id), $("#repayOverlay")));
+
+/* ---------- opening the screens ---------- */
 $("#addBtn").addEventListener("click", () => openEntry(null, { payer: ls.get(K.lastPayer, "A") === "B" ? "B" : "A" }));
+$("#repayBtn").addEventListener("click", () => openRepay(null));
 $("#settleBtn").addEventListener("click", () => {
   const t = calc(entries);
   if (isSettled(t.net)) return;
-  openEntry(null, { payer: t.net > 0 ? "B" : "A", kind: "settle", amount: Math.round(Math.abs(t.net)) / 100 });
+  openRepay(null, { payer: t.net > 0 ? "B" : "A", amount: Math.round(Math.abs(t.net)) / 100 });
 });
 $("#list").addEventListener("click", e => {
   const b = e.target.closest(".tx"); if (!b) return;
   const entry = entries.find(x => String(x.id) === b.dataset.id);
-  if (entry) openEntry(entry);
+  if (entry) openEntry(entry); // repayments open their own screen
 });
 $("#refreshBtn").addEventListener("click", async () => { await reload(); toast("Up to date"); });
 document.addEventListener("visibilitychange", () => { if (MODE === "server" && document.visibilityState === "visible" && $("#lock").hidden) reload(); });
@@ -912,6 +1244,12 @@ $("#settingsBtn").addEventListener("click", () => {
       ? serverNote + " Until then, transactions are saved on this phone only."
       : "Transactions are saved in this browser on this phone only. Put the app on Cloudflare Pages with a D1 database to share them between both phones.";
   $("#lockPhoneWrap").hidden = !(MODE === "server" && passcode);
+  const si = $("#storageInfo");
+  if (MODE === "server" && storageInfo) {
+    const mb = (storageInfo.bytes / 1048576).toFixed(1);
+    si.textContent = `Screenshots: ${storageInfo.count} stored, using ${mb} MB of the free 500 MB database. Backups include transactions but not screenshots.`;
+    si.hidden = false;
+  } else si.hidden = true;
   openOverlay("settingsOverlay");
 });
 
@@ -950,7 +1288,7 @@ $("#importFile").addEventListener("change", async ev => {
     clean = rows
       .filter(r => r && (r.payer === "A" || r.payer === "B") && ["half", "full", "custom", "settle"].includes(r.kind) && Number(r.amount) > 0
                    && (r.kind !== "custom" || (Number(r.share) > 0 && Number(r.share) <= Number(r.amount))))
-      .map(r => ({ payer: r.payer, kind: r.kind, amount: Number(r.amount), share: r.kind === "custom" ? Number(r.share) : null, note: r.note || "",
+      .map(r => ({ ...withId(r), payer: r.payer, kind: r.kind, amount: Number(r.amount), share: r.kind === "custom" ? Number(r.share) : null, note: r.note || "",
                    spent_on: String(r.spent_on || todayISO()).slice(0, 10), created_at: r.created_at || new Date().toISOString() }));
     if (!clean.length) throw new Error("empty");
   } catch (err) { toast("That file isn't a backup from this app"); return; }
