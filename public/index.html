@@ -1,0 +1,1052 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#F2F3F7">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Shared Expenses">
+<meta name="description" content="Shared expense tracker for Navin and Roshan">
+<title>Shared Expenses · Navin &amp; Roshan</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3CclipPath id='c'%3E%3Crect width='64' height='64' rx='16'/%3E%3C/clipPath%3E%3C/defs%3E%3Cg clip-path='url(%23c)'%3E%3Crect width='64' height='64' fill='%235B4BDB'/%3E%3Cpath d='M64 0v64H0z' fill='%23F2B705'/%3E%3C/g%3E%3Ccircle cx='32' cy='32' r='17' fill='%23fff'/%3E%3Ctext x='32' y='41' font-family='sans-serif' font-size='24' font-weight='700' text-anchor='middle' fill='%231F2A44'%3E%E2%82%B9%3C/text%3E%3C/svg%3E">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Mukta:wght@400;500;600;700&display=swap" rel="stylesheet">
+<!--
+  SHARED EXPENSES for Navin and Roshan.
+
+  On Cloudflare Pages (with the /functions folder and a D1 database bound as DB)
+  both phones share the same transactions. Opened any other way, for example
+  straight from your phone's files, it still works but saves on that phone only.
+  See README.md for the deployment steps.
+-->
+<style>
+  :root{
+    --paper:#F2F3F7; --surface:#FFFFFF; --ink:#1F2A44; --muted:#667089; --faint:#98A0B3; --line:#E7E9F0;
+    --a:#5B4BDB; --a-soft:#EEECFF; --a-text:#4A3BC4;      /* Navin: ₹100-note violet */
+    --b:#F2B705; --b-soft:#FFF5D6; --b-text:#7F5600;      /* Roshan: ₹200-note marigold */
+    --ok:#2F7D57; --ok-soft:#E3F3EA; --danger:#C0362C; --danger-soft:#FDECEA;
+    --display:"Baloo 2", ui-rounded, system-ui, sans-serif;
+    --text:"Mukta", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    --shadow:0 1px 2px rgba(31,42,68,.05), 0 6px 20px -8px rgba(31,42,68,.12);
+  }
+  *{box-sizing:border-box}
+  [hidden]{display:none !important}
+  html,body{margin:0}
+  body{font-family:var(--text);background:var(--paper);color:var(--ink);font-size:16px;line-height:1.35;
+       -webkit-font-smoothing:antialiased;-webkit-tap-highlight-color:transparent}
+  button{font:inherit;color:inherit}
+  :focus-visible{outline:3px solid var(--a);outline-offset:2px}
+  .num{font-variant-numeric:tabular-nums}
+  .wrap{max-width:460px;margin:0 auto;padding:calc(14px + env(safe-area-inset-top)) 18px calc(118px + env(safe-area-inset-bottom))}
+
+  /* ── app bar ── */
+  .appbar{display:flex;align-items:center;gap:12px;margin:4px 0 20px}
+  .logo{width:46px;height:46px;border-radius:15px;flex:none;display:grid;place-items:center;
+        background:linear-gradient(135deg,var(--a) 0 50%,var(--b) 50% 100%);box-shadow:0 8px 18px -8px rgba(91,75,219,.7)}
+  .logo span{width:26px;height:26px;border-radius:50%;background:#fff;display:grid;place-items:center;
+             font-family:var(--display);font-weight:800;font-size:16px;color:var(--ink);padding-top:2px}
+  .brand{flex:1;min-width:0}
+  .brand h1{font-family:var(--display);font-weight:800;font-size:25px;line-height:1;margin:0;letter-spacing:-.01em}
+  .brand p{margin:3px 0 0;color:var(--muted);font-size:14.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .iconbtn{width:44px;height:44px;border-radius:50%;border:0;background:var(--surface);display:grid;place-items:center;cursor:pointer;color:var(--ink);box-shadow:var(--shadow);flex:none}
+
+  /* ── balance card: its colour tells you who owes ── */
+  .balance{position:relative;overflow:hidden;border-radius:28px;padding:20px 22px 22px;min-height:226px;display:flex;flex-direction:column;
+           color:#fff;background:linear-gradient(150deg,#2D3A5C,#18213A);box-shadow:0 22px 40px -22px rgba(24,33,58,.8)}
+  .balance[data-state="A"]{background:linear-gradient(150deg,#7B6CF2,#4636C6);box-shadow:0 22px 40px -20px rgba(70,54,198,.75)}
+  .balance[data-state="B"]{background:linear-gradient(150deg,#FFD042,#EBA700);color:var(--ink);box-shadow:0 22px 40px -20px rgba(214,150,0,.7)}
+  .balance[data-state="settled"]{background:linear-gradient(150deg,#43A577,#236847);box-shadow:0 22px 40px -20px rgba(35,104,71,.7)}
+  .guilloche{position:absolute;right:-118px;bottom:-150px;width:330px;height:330px;opacity:.2;pointer-events:none}
+  .balance[data-state="B"] .guilloche{opacity:.28}
+  .balance > *:not(.guilloche){position:relative}
+  .bal-top{display:flex;align-items:center;justify-content:space-between;min-height:32px}
+  .bal-label{font-size:14.5px;font-weight:500;opacity:.85}
+  .faces{display:flex}
+  .faces .av{width:32px;height:32px;font-size:15px;box-shadow:0 0 0 2.5px rgba(255,255,255,.95)}
+  .faces .av + .av{margin-left:-8px}
+  .who{margin:14px 0 0;font-size:20px;font-weight:600;line-height:1.2}
+  .amount{margin:2px 0 0;font-family:var(--display);font-weight:800;font-size:68px;line-height:1.05;letter-spacing:-.02em}
+  .balance .note{margin:2px 0 0;font-size:15.5px;opacity:.88}
+  .bal-actions{margin-top:auto;padding-top:16px;display:flex;gap:10px}
+  .pill{border:0;border-radius:999px;padding:11px 20px;font-weight:600;font-size:16px;cursor:pointer;display:inline-flex;align-items:center;gap:8px;
+        background:#fff;color:var(--ink)}
+  .balance[data-state="A"] .pill{color:var(--a-text)}
+  .balance[data-state="B"] .pill{background:var(--ink);color:#fff}
+  .balance[data-state="settled"] .pill{color:var(--ok)}
+
+  /* ── section headings ── */
+  .sec-head{display:flex;align-items:baseline;justify-content:space-between;margin:28px 4px 10px}
+  .sec-head h2{font-family:var(--display);font-weight:600;font-size:21px;margin:0;line-height:1.2}
+  .sec-head span{color:var(--muted);font-size:14px}
+
+  /* ── summary ── */
+  .card{background:var(--surface);border-radius:22px;box-shadow:var(--shadow)}
+  .total{display:flex;justify-content:space-between;align-items:center;padding:16px 18px;border-bottom:1px solid var(--line)}
+  .total span{color:var(--muted);font-size:15px}
+  .total b{font-family:var(--display);font-weight:600;font-size:22px}
+  .people{display:grid;grid-template-columns:1fr 1fr}
+  .person{padding:14px 16px 16px;min-width:0}
+  .person + .person{border-left:1px solid var(--line)}
+  .p-head{display:flex;align-items:center;gap:8px;font-weight:600;font-size:16px;margin-bottom:8px;min-width:0}
+  .p-head span:last-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .kv{display:flex;justify-content:space-between;align-items:baseline;gap:8px;padding:3px 0;font-size:14.5px}
+  .kv span{color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .kv b{font-weight:600;white-space:nowrap}
+
+  .av{width:28px;height:28px;border-radius:50%;display:inline-grid;place-items:center;font-family:var(--display);font-weight:800;font-size:14px;flex:none;line-height:1;padding-top:2px}
+  .av.A{background:var(--a);color:#fff} .av.B{background:var(--b);color:var(--ink)}
+
+  /* ── transactions ── */
+  .day-head{display:flex;justify-content:space-between;align-items:baseline;margin:16px 6px 8px;font-size:14px;font-weight:600;color:var(--muted)}
+  .day-head span:last-child{font-weight:500}
+  .rows{overflow:hidden}
+  .tx{display:flex;align-items:center;gap:12px;width:100%;padding:13px 16px;border:0;border-top:1px solid var(--line);background:none;text-align:left;cursor:pointer}
+  .tx:first-child{border-top:0}
+  .tx:active{background:#F8F9FC}
+  .ic{width:42px;height:42px;border-radius:14px;display:grid;place-items:center;flex:none}
+  .ic.A{background:var(--a-soft);color:var(--a-text)} .ic.B{background:var(--b-soft);color:var(--b-text)} .ic.ok{background:var(--ok-soft);color:var(--ok)}
+  .ic svg{width:21px;height:21px}
+  .tx .mid{flex:1;min-width:0;display:flex;flex-direction:column}
+  .tx .t{font-weight:700;font-size:16.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .tx .s{font-size:14px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .tx .r{text-align:right;flex:none;display:flex;flex-direction:column}
+  .tx .amt{font-family:var(--display);font-weight:600;font-size:18px;line-height:1.2}
+  .tx .eff{font-size:13.5px;font-weight:600}
+  .t-A{color:var(--a-text)} .t-B{color:var(--b-text)} .t-ok{color:var(--ok)}
+  .empty{padding:28px 22px;text-align:center;color:var(--muted);font-size:15.5px}
+  .empty .ic{margin:0 auto 10px;width:52px;height:52px;border-radius:18px;background:var(--paper);color:var(--faint)}
+  .empty b{display:block;color:var(--ink);font-weight:600;font-size:17px;margin-bottom:2px}
+  .status{display:flex;align-items:center;justify-content:center;gap:6px;font-size:13px;color:var(--muted);margin-top:18px}
+  .status i{width:7px;height:7px;border-radius:50%;background:var(--faint);display:inline-block}
+  .status.live i{background:var(--ok)}
+  .status .link{border:0;background:none;color:var(--a-text);font-weight:600;font-size:13px;padding:6px 4px;cursor:pointer}
+
+  /* ── add button ── */
+  .bar{position:fixed;left:0;right:0;bottom:0;padding:18px 18px calc(14px + env(safe-area-inset-bottom));z-index:10;
+       background:linear-gradient(to top,var(--paper) 58%,rgba(242,243,247,0))}
+  .add{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;max-width:424px;margin:0 auto;padding:16px;border:0;border-radius:999px;
+       background:var(--ink);color:#fff;font-size:17px;font-weight:600;cursor:pointer;box-shadow:0 12px 26px -8px rgba(31,42,68,.55)}
+
+  /* ── sheets & dialogs ── */
+  .overlay{position:fixed;inset:0;background:rgba(24,31,52,.45);display:none;align-items:flex-end;justify-content:center;z-index:20}
+  .overlay.open{display:flex}
+  .overlay.center{align-items:center;padding:20px;z-index:30}
+  .sheet{background:var(--surface);width:100%;max-width:480px;border-radius:28px 28px 0 0;padding:8px 20px calc(20px + env(safe-area-inset-bottom));
+         max-height:94vh;max-height:94dvh;overflow:auto;overscroll-behavior:contain;animation:rise .26s cubic-bezier(.2,.8,.2,1)}
+  @media (min-width:560px){.overlay{align-items:center}.sheet{border-radius:28px}}
+  @keyframes rise{from{transform:translateY(40px)}to{transform:none}}
+  @keyframes pop{from{transform:scale(.94);opacity:0}to{transform:none;opacity:1}}
+  .grab{width:42px;height:5px;border-radius:5px;background:var(--line);margin:4px auto 12px}
+  .sheet-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:2px}
+  .sheet-head h3{font-family:var(--display);font-weight:600;font-size:24px;margin:0}
+  .sheet .iconbtn{background:var(--paper);box-shadow:none;width:38px;height:38px}
+  .f{display:block;font-size:14px;font-weight:600;color:var(--muted);margin:18px 2px 8px}
+  .f i{font-style:normal;font-weight:400}
+
+  .payer{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .payer button{display:flex;align-items:center;justify-content:center;gap:10px;min-height:56px;padding:8px 10px;border:2px solid var(--line);
+                border-radius:18px;background:var(--surface);font-weight:600;font-size:17px;cursor:pointer;min-width:0}
+  .payer button .n{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .payer button.A[aria-pressed="true"]{border-color:var(--a);background:var(--a-soft)}
+  .payer button.B[aria-pressed="true"]{border-color:var(--b);background:var(--b-soft)}
+  .money{display:flex;align-items:center;gap:4px;border:2px solid var(--line);border-radius:18px;padding:4px 16px}
+  .money:focus-within{border-color:var(--ink)}
+  .money span{font-family:var(--display);font-weight:600;font-size:32px;color:var(--faint)}
+  .money input{flex:1;min-width:0;border:0;outline:none;background:none;font-family:var(--display);font-weight:800;font-size:40px;color:var(--ink);padding:4px 0 0}
+  input[type=text],input[type=password],input[type=date]{width:100%;font:inherit;font-size:17px;padding:13px 16px;border:2px solid var(--line);border-radius:16px;background:var(--surface);color:var(--ink);outline:none}
+  input[type=text]:focus,input[type=password]:focus,input[type=date]:focus{border-color:var(--ink)}
+  input[type=date]{min-height:52px}
+  input::placeholder{color:#A3A9B8}
+  .kinds{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .kind{display:flex;flex-direction:column;gap:8px;align-items:flex-start;padding:12px 13px;border:2px solid var(--line);border-radius:18px;cursor:pointer;min-width:0}
+  .kind input{position:absolute;opacity:0;pointer-events:none}
+  .kind .ic{width:38px;height:38px;border-radius:12px;background:var(--paper);color:var(--muted)}
+  .kind .ic svg{width:19px;height:19px}
+  .kind b{display:block;font-size:16px;font-weight:600;line-height:1.2}
+  .kind small{display:block;color:var(--muted);font-size:13.5px;line-height:1.3;margin-top:2px}
+  #note{font-weight:700}
+  #note::placeholder{font-weight:400}
+  .share-box{margin-top:10px;padding:14px;border-radius:18px;background:var(--paper)}
+  .share-box .f{margin:0 2px 8px}
+  .share-box .money{background:var(--surface)}
+  .share-box .money input{font-size:30px}
+  .share-box .money span{font-size:26px}
+  .share-hint{font-size:14.5px;color:var(--muted);margin:8px 2px 0}
+  .share-hint.bad{color:var(--danger)}
+  .kind:has(input:checked){border-color:var(--ink)}
+  .kind:has(input:checked) .ic{background:var(--ink);color:#fff}
+  .kind:has(input:focus-visible){outline:3px solid var(--a);outline-offset:2px}
+  .preview{margin:18px 0 14px;padding:14px 16px;border-radius:16px;background:var(--paper);font-size:16px}
+  .preview .sub{color:var(--muted);font-size:14.5px;margin-top:2px}
+  .preview b{font-weight:700}
+  .actions{display:grid;gap:10px}
+  .actions.two{grid-template-columns:1fr 1fr}
+  .btn{border:0;border-radius:999px;padding:15px 18px;font-weight:600;font-size:16.5px;cursor:pointer;width:100%;display:inline-flex;align-items:center;justify-content:center;gap:8px}
+  .btn.primary{background:var(--ink);color:#fff}
+  .btn.quiet{background:var(--paper);color:var(--ink)}
+  .btn.danger{background:none;color:var(--danger);box-shadow:inset 0 0 0 2px #F1D3D0}
+  .btn.danger-solid{background:var(--danger);color:#fff}
+  .btn:disabled{opacity:.6}
+  .name-in{display:flex;align-items:center;gap:10px}
+  .name-in .av{width:38px;height:38px;font-size:17px}
+  .hint{color:var(--muted);font-size:14.5px;margin:18px 2px 4px}
+
+  .dialog{background:var(--surface);width:100%;max-width:360px;border-radius:26px;padding:24px 22px 20px;text-align:center;animation:pop .18s ease-out;
+          box-shadow:0 30px 60px -20px rgba(24,31,52,.5)}
+  .dialog .d-ic{width:56px;height:56px;border-radius:18px;margin:0 auto 12px;display:grid;place-items:center;background:var(--danger-soft);color:var(--danger)}
+  .dialog h3{font-family:var(--display);font-weight:600;font-size:22px;margin:0 0 6px}
+  .dialog p{color:var(--muted);margin:0 0 20px;font-size:15.5px}
+  .dialog p b{color:var(--ink);font-weight:600}
+
+  .toast{position:fixed;left:50%;bottom:calc(92px + env(safe-area-inset-bottom));transform:translate(-50%,10px);background:var(--ink);color:#fff;
+         padding:9px 10px 9px 18px;border-radius:999px;font-size:15px;font-weight:500;opacity:0;transition:opacity .2s,transform .2s;pointer-events:none;z-index:40;
+         max-width:calc(100% - 32px);display:flex;align-items:center;gap:12px;box-shadow:0 12px 30px -10px rgba(24,31,52,.6)}
+  .toast:not(.has-action){padding-right:18px}
+  .toast.has-action span{white-space:nowrap}
+  .toast.show{opacity:1;transform:translate(-50%,0)}
+  .toast.show button{pointer-events:auto}
+  .toast button{border:0;border-radius:999px;background:rgba(255,255,255,.16);color:#fff;font-weight:600;padding:6px 14px;cursor:pointer}
+
+  /* passcode screen */
+  .lock{position:fixed;inset:0;z-index:50;background:var(--paper);display:flex;align-items:center;justify-content:center;padding:24px}
+  .lock-card{width:100%;max-width:360px;text-align:center}
+  .lock-card .logo{width:72px;height:72px;border-radius:22px;margin:0 auto 18px}
+  .lock-card .logo span{width:40px;height:40px;font-size:24px}
+  .lock-card h2{font-family:var(--display);font-weight:800;font-size:28px;margin:0}
+  .lock-card p{color:var(--muted);margin:6px 0 22px;font-size:15.5px}
+  .lock-card input{text-align:center;font-size:20px;letter-spacing:.12em;margin-bottom:12px}
+  .lock-err{color:var(--danger);font-size:14.5px;margin:-2px 0 12px}
+  .dialog.neutral .d-ic{background:var(--a-soft);color:var(--a-text)}
+  .dialog.neutral #cOk{background:var(--ink)}
+
+  @media (max-width:360px){ .brand h1{font-size:21px} .logo{width:40px;height:40px;border-radius:13px} .amount{font-size:56px} .person{padding:12px} .kv{font-size:13.5px}
+                            .eff-name{display:none} .wrap{padding-left:14px;padding-right:14px} }
+  @media (prefers-reduced-motion:reduce){ *{animation:none !important;transition:none !important} }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="appbar">
+    <div class="logo" aria-hidden="true"><span>₹</span></div>
+    <div class="brand">
+      <h1>Shared Expenses</h1>
+      <p id="tagline">Navin &amp; Roshan</p>
+    </div>
+    <button class="iconbtn" id="settingsBtn" aria-label="Settings">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h9M19 7h1M4 17h3M13 17h7"/><circle cx="16" cy="7" r="2.5"/><circle cx="10" cy="17" r="2.5"/></svg>
+    </button>
+  </header>
+
+  <section class="balance" id="balance" data-state="empty" aria-live="polite">
+    <div class="bal-top"><span class="bal-label">Current balance</span><span class="faces" id="faces"></span></div>
+    <p class="who" id="who">Loading…</p>
+    <p class="amount num" id="big">₹0</p>
+    <p class="note" id="heroNote" hidden></p>
+    <div class="bal-actions"><button class="pill" id="settleBtn" hidden>
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg>
+      Settle up</button>
+      <button class="pill" id="retryBtn" hidden>Try again</button></div>
+  </section>
+
+  <div id="summaryWrap" hidden>
+    <div class="sec-head"><h2>Summary</h2><span>All time</span></div>
+    <div class="card" id="summary"></div>
+  </div>
+
+  <div class="sec-head"><h2>Transactions</h2><span id="count"></span></div>
+  <div id="list"></div>
+  <div class="status" id="status"><i></i><span></span><button type="button" class="link" id="refreshBtn" hidden>Refresh</button></div>
+</div>
+
+<div class="bar">
+  <button class="add" id="addBtn">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+    Add transaction
+  </button>
+</div>
+
+<!-- New / edit transaction -->
+<div class="overlay" id="entryOverlay">
+  <form class="sheet" id="entryForm" novalidate autocomplete="off">
+    <div class="grab"></div>
+    <div class="sheet-head"><h3 id="entryTitle">New transaction</h3><button type="button" class="iconbtn" data-close aria-label="Close">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+
+    <label class="f">Paid by</label>
+    <div class="payer" id="payerSeg">
+      <button type="button" class="A" data-payer="A"></button>
+      <button type="button" class="B" data-payer="B"></button>
+    </div>
+
+    <label class="f" for="amount">Amount</label>
+    <div class="money"><span>₹</span><input id="amount" inputmode="decimal" placeholder="0" class="num"></div>
+
+    <label class="f" for="note">Reason</label>
+    <input type="text" id="note" maxlength="80" placeholder="e.g. Groceries, rent, dinner">
+
+    <label class="f">How to split</label>
+    <div class="kinds">
+      <label class="kind"><input type="radio" name="kind" value="half">
+        <span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="8"/><path d="M12 4v16"/></svg></span>
+        <span><b>Half split</b><small data-k="half"></small></span></label>
+      <label class="kind"><input type="radio" name="kind" value="full">
+        <span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3" fill="currentColor"/></svg></span>
+        <span><b>Full payment</b><small data-k="full"></small></span></label>
+      <label class="kind"><input type="radio" name="kind" value="custom">
+        <span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20l4-1L19 8a2.1 2.1 0 0 0-3-3L5 16z"/><path d="M14 7l3 3"/></svg></span>
+        <span><b>Custom amount</b><small data-k="custom"></small></span></label>
+      <label class="kind"><input type="radio" name="kind" value="settle">
+        <span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h14l-3-3M20 16H6l3 3"/></svg></span>
+        <span><b>Repayment</b><small data-k="settle"></small></span></label>
+    </div>
+    <div class="share-box" id="shareBox" hidden>
+      <label class="f" for="share" id="shareLabel">Their share</label>
+      <div class="money"><span>₹</span><input id="share" inputmode="decimal" placeholder="0" class="num"></div>
+      <div class="share-hint" id="shareHint"></div>
+    </div>
+
+    <label class="f" for="date">Date</label>
+    <input type="date" id="date">
+
+    <div class="preview" id="preview"></div>
+    <div class="actions">
+      <button type="submit" class="btn primary" id="saveBtn">Save transaction</button>
+      <button type="button" class="btn danger" id="deleteBtn" hidden>
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg>
+        Delete transaction</button>
+    </div>
+  </form>
+</div>
+
+<!-- Settings -->
+<div class="overlay" id="settingsOverlay">
+  <div class="sheet">
+    <div class="grab"></div>
+    <div class="sheet-head"><h3>Settings</h3><button type="button" class="iconbtn" data-close aria-label="Close">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+
+    <label class="f" for="nameA">Names</label>
+    <div class="name-in"><span class="av A" id="avA">N</span><input type="text" id="nameA" maxlength="20" aria-label="First person's name"></div>
+    <div class="name-in" style="margin-top:8px"><span class="av B" id="avB">R</span><input type="text" id="nameB" maxlength="20" aria-label="Second person's name"></div>
+    <div class="actions" style="margin-top:12px"><button class="btn primary" id="saveNamesBtn">Save names</button></div>
+
+    <label class="f">Backup</label>
+    <div class="actions two">
+      <button class="btn quiet" id="exportBtn">Download backup</button>
+      <button class="btn quiet" id="importBtn">Restore backup</button>
+    </div>
+    <input type="file" id="importFile" accept="application/json,.json" hidden>
+
+    <label class="f">Start over</label>
+    <div class="actions"><button class="btn danger" id="clearBtn">Delete all transactions</button></div>
+    <p class="hint" id="modeInfo"></p>
+    <div class="actions" id="lockPhoneWrap" hidden><button class="btn quiet" id="lockPhoneBtn">Lock this phone</button></div>
+  </div>
+</div>
+
+<!-- Confirmation -->
+<div class="overlay center" id="confirmOverlay">
+  <div class="dialog" role="alertdialog" aria-modal="true" aria-labelledby="cTitle" aria-describedby="cBody">
+    <div class="d-ic" id="cIcon"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg></div>
+    <h3 id="cTitle"></h3>
+    <p id="cBody"></p>
+    <div class="actions two">
+      <button type="button" class="btn quiet" id="cCancel">Keep it</button>
+      <button type="button" class="btn danger-solid" id="cOk">Delete</button>
+    </div>
+  </div>
+</div>
+
+<!-- Passcode screen (only shown when a passcode is set in Cloudflare) -->
+<div class="lock" id="lock" hidden>
+  <form class="lock-card" id="lockForm" autocomplete="on">
+    <div class="logo" aria-hidden="true"><span>₹</span></div>
+    <h2>Shared Expenses</h2>
+    <p id="lockText">Enter the passcode to open your shared expenses.</p>
+    <input type="password" id="pass" autocomplete="current-password" placeholder="Passcode" aria-label="Passcode">
+    <div class="lock-err" id="lockErr" hidden></div>
+    <button type="submit" class="btn primary" id="unlockBtn">Unlock</button>
+  </form>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+/* ───────────── CONFIG: edit these ───────────── */
+const CONFIG = {
+  NAME_A: "Navin",
+  NAME_B: "Roshan",
+};
+/* ────────────────────────────────────────────── */
+
+const $ = s => document.querySelector(s);
+const K = { entries: "hisaab.entries.v1", names: "hisaab.names.v2", lastPayer: "hisaab.lastPayer.v1",
+            pass: "hisaab.passcode.v1", migrated: "hisaab.migrated.v1" };
+const reduceMotion = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+const ls = {
+  get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
+  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; } }
+};
+
+let MODE = "local";      // "server" when running on Cloudflare with the database connected
+let serverNote = "";     // why we fell back to this-phone-only storage, if we did
+let passcode = ls.get(K.pass, "") || "";
+let loadError = false;
+let names = Object.assign({ A: CONFIG.NAME_A, B: CONFIG.NAME_B }, ls.get(K.names, {}) || {});
+let entries = [];
+let loaded = false;
+let lastSync = null;
+
+/* ---------- helpers ---------- */
+const other = p => (p === "A" ? "B" : "A");
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const uid = () => { try { return crypto.randomUUID(); } catch (e) { return Date.now().toString(36) + Math.random().toString(36).slice(2, 10); } };
+const isoOf = d => d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+const todayISO = () => isoOf(new Date());
+const toPaise = v => Math.round(Number(v) * 100);
+function parseAmount(s) {
+  s = String(s).replace(/[,₹\s]/g, "");
+  if (s === "" || s === "." || !/^\d*\.?\d{0,2}$/.test(s)) return NaN;
+  return Number(s);
+}
+function money(paise) {
+  const p = Math.round(Math.abs(paise));
+  return "₹" + (p / 100).toLocaleString("en-IN", { minimumFractionDigits: p % 100 ? 2 : 0, maximumFractionDigits: 2 });
+}
+function shortDate(iso) {
+  const [y, m, d] = String(iso || "").slice(0, 10).split("-").map(Number);
+  if (!y) return "";
+  const opts = { day: "numeric", month: "short" };
+  if (y !== new Date().getFullYear()) opts.year = "numeric";
+  return new Date(y, m - 1, d).toLocaleDateString("en-IN", opts);
+}
+function dayLabel(iso) {
+  iso = String(iso || "").slice(0, 10);
+  if (!iso) return "";
+  if (iso === todayISO()) return "Today";
+  const y = new Date(); y.setDate(y.getDate() - 1);
+  if (iso === isoOf(y)) return "Yesterday";
+  const [yr, m, d] = iso.split("-").map(Number);
+  const opts = { weekday: "short", day: "numeric", month: "short" };
+  if (yr !== new Date().getFullYear()) { delete opts.weekday; opts.year = "numeric"; }
+  return new Date(yr, m - 1, d).toLocaleDateString("en-IN", opts);
+}
+const initial = n => (Array.from(String(n || "").trim())[0] || "?").toUpperCase();
+const av = k => `<span class="av ${k}" aria-hidden="true">${esc(initial(names[k]))}</span>`;
+const sortEntries = list => list.slice().sort((a, b) =>
+  String(b.spent_on || "").localeCompare(String(a.spent_on || "")) || String(b.created_at || "").localeCompare(String(a.created_at || "")));
+
+/* ---------- category icons, guessed from the description ---------- */
+const ICONS = {
+  food: '<path d="M7 3v8M5 3v5a2 2 0 0 0 4 0V3M7 11v10M17 21V3c-2 0-3.5 2.5-3.5 6s1.5 4 3.5 4"/>',
+  groceries: '<circle cx="9" cy="20" r="1.4"/><circle cx="17" cy="20" r="1.4"/><path d="M3 4h2.2l2.3 11h10.3L20 8H6.4"/>',
+  travel: '<rect x="3" y="10" width="18" height="7" rx="2"/><path d="M6 10l2-4.5h8L18 10M7 17v2.5M17 17v2.5"/><circle cx="7.5" cy="13.5" r=".6" fill="currentColor"/><circle cx="16.5" cy="13.5" r=".6" fill="currentColor"/>',
+  bills: '<path d="M13 2.5L5 13.5h6.5L10.5 21.5 19 10h-6.5z"/>',
+  home: '<path d="M3.5 11L12 4l8.5 7M5.5 9.5V20h13V9.5"/><path d="M10 20v-5.5h4V20"/>',
+  fun: '<path d="M3 8a1 1 0 0 1 1-1h16a1 1 0 0 1 1 1v2.5a1.5 1.5 0 0 0 0 3V16a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1v-2.5a1.5 1.5 0 0 0 0-3z"/><path d="M15 7v10" stroke-dasharray="1.6 2.2"/>',
+  shopping: '<path d="M5 8h14l-1.2 12.5H6.2z"/><path d="M9 10V7a3 3 0 0 1 6 0v3"/>',
+  health: '<path d="M12 20s-7.5-4.6-7.5-10.2A4.2 4.2 0 0 1 12 7.2a4.2 4.2 0 0 1 7.5 2.6C19.5 15.4 12 20 12 20z"/>',
+  other: '<path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6M9 16h3"/>',
+  repay: '<path d="M4 8h14l-3-3M20 16H6l3 3"/>',
+  empty: '<path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/>'
+};
+const CATS = [
+  ["food", /\b(food|dinner|lunch|breakfast|swiggy|zomato|restaurant|hotel|cafe|tea|chai|coffee|snacks?|pizza|biryani|meal|burger|dosa|idli|juice|dessert|sweets?|paradise)\b/i],
+  ["groceries", /\b(grocer(y|ies)|vegetables?|veggies|sabzi|milk|blinkit|zepto|instamart|bigbasket|dmart|fruits?|ration|kirana|eggs?|bread|rice|atta|oil)\b/i],
+  ["travel", /\b(uber|ola|rapido|cab|auto|taxi|petrol|diesel|fuel|metro|bus|train|flight|travel|trip|parking|toll|bike|irctc)\b/i],
+  ["bills", /\b(electricity|current|bill|wifi|wi-fi|internet|recharge|phone|gas|cylinder|water|mobile|broadband|dth|jio|airtel|vi)\b/i],
+  ["home", /\b(rent|maintenance|house|room|flat|furniture|repair|cleaning|maid|deposit)\b/i],
+  ["fun", /\b(movies?|netflix|prime|hotstar|spotify|party|games?|tickets?|concert|outing|drinks?|beer|cricket)\b/i],
+  ["shopping", /\b(amazon|flipkart|myntra|meesho|shopping|clothes|shoes|shirt|gift|ajio)\b/i],
+  ["health", /\b(medicines?|medical|pharmacy|doctor|hospital|gym|clinic|tablets?|apollo)\b/i]
+];
+const categoryOf = note => (CATS.find(([, re]) => re.test(note || "")) || ["other"])[0];
+const icon = (name, cls) => `<span class="ic ${cls}" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">${ICONS[name]}</svg></span>`;
+
+/* ---------- toast (with optional Undo) ---------- */
+let toastTimer;
+function toast(msg, action) {
+  const el = $("#toast");
+  el.innerHTML = `<span>${esc(msg)}</span>`;
+  el.classList.toggle("has-action", !!action);
+  if (action) {
+    const b = document.createElement("button");
+    b.type = "button"; b.textContent = action.label;
+    b.addEventListener("click", () => { el.classList.remove("show"); action.fn(); });
+    el.appendChild(b);
+  }
+  el.classList.add("show");
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => el.classList.remove("show"), action ? 6000 : 2600);
+}
+
+/* ---------- the maths ---------- */
+// Works in paise so totals never drift.
+// aShare = what A owes B from expenses, bShare = what B owes A, aBack / bBack = money paid back.
+function calc(list) {
+  const t = { aShare: 0, bShare: 0, aBack: 0, bBack: 0, aPaid: 0, bPaid: 0, total: 0 };
+  for (const e of list) {
+    const p = toPaise(e.amount);
+    if (!(p > 0)) continue;
+    if (e.kind === "settle") { if (e.payer === "A") t.aBack += p; else t.bBack += p; continue; }
+    const owed = owedOf(e, p);
+    t.total += p;
+    if (e.payer === "A") { t.bShare += owed; t.aPaid += p; } else { t.aShare += owed; t.bPaid += p; }
+  }
+  t.net = (t.bShare - t.bBack) - (t.aShare - t.aBack); // > 0 means B owes A, < 0 means A owes B
+  return t;
+}
+const isSettled = net => Math.abs(net) < 1; // under 1 paisa
+// What the other person owes for one expense, in paise.
+function owedOf(e, p = toPaise(e.amount)) {
+  if (e.kind === "half") return p / 2;
+  if (e.kind === "custom") return Math.min(p, Math.max(0, toPaise(e.share)));
+  return p; // full
+}
+
+/* ---------- storage: this device ---------- */
+const localStore = (() => {
+  let mem = ls.get(K.entries, []);
+  if (!Array.isArray(mem)) mem = [];
+  let warned = false;
+  const save = () => {
+    if (!ls.set(K.entries, mem) && !warned) { warned = true; toast("This browser is blocking storage, so data won't be kept after you close it."); }
+  };
+  return {
+    async list() { return mem.slice(); },
+    async add(e) { const row = { ...e, id: uid(), created_at: new Date().toISOString() }; mem.push(row); save(); return row; },
+    async restore(row) { mem = mem.filter(r => r.id !== row.id).concat([{ ...row }]); save(); },
+    async update(id, e) { mem = mem.map(r => (r.id === id ? { ...r, ...e } : r)); save(); },
+    async remove(id) { mem = mem.filter(r => r.id !== id); save(); },
+    async clear() { mem = []; save(); },
+    async replaceAll(rows) { mem = rows.map(r => ({ ...r, id: uid() })); save(); },
+    async addMany(rows) { mem = mem.concat(rows.map(r => ({ ...r, id: uid() }))); save(); }
+  };
+})();
+
+/* ---------- storage: Cloudflare (the /api functions + D1) ---------- */
+async function srv(method, path, body) {
+  let res;
+  try {
+    res = await fetch("/api" + path, {
+      method, cache: "no-store",
+      headers: { "content-type": "application/json", "x-passcode": passcode },
+      body: body === undefined ? undefined : JSON.stringify(body)
+    });
+  } catch (e) { throw new Error("Couldn't reach the server. Check your internet connection."); }
+  if (res.status === 401) { passcode = ""; ls.set(K.pass, ""); showLock("Enter the passcode to continue."); throw new Error("Passcode needed"); }
+  let data = null;
+  try { data = await res.json(); } catch (e) {}
+  if (!res.ok) throw new Error((data && data.error) || "Server error " + res.status);
+  return data;
+}
+const pick = r => ({ payer: r.payer, kind: r.kind, amount: r.amount, share: r.kind === "custom" ? r.share : null, note: r.note || "", spent_on: r.spent_on });
+function applyServerNames(n) {
+  if (n && typeof n.A === "string" && typeof n.B === "string" && n.A && n.B) { names = { A: n.A, B: n.B }; ls.set(K.names, names); }
+}
+const serverStore = {
+  async list() { const d = await srv("GET", "/entries"); applyServerNames(d.names); return d.entries; },
+  add: e => srv("POST", "/entries", e),
+  restore: row => srv("POST", "/entries", { ...pick(row), id: row.id, created_at: row.created_at }),
+  update: (id, e) => srv("PATCH", "/entries/" + encodeURIComponent(id), e),
+  remove: id => srv("DELETE", "/entries/" + encodeURIComponent(id)),
+  clear: () => srv("DELETE", "/entries"),
+  replaceAll: rows => srv("PUT", "/entries", rows.map(r => ({ ...pick(r), created_at: r.created_at }))),
+  addMany: rows => srv("POST", "/entries", rows.map(r => ({ ...pick(r), id: r.id, created_at: r.created_at })))
+};
+const store = () => (MODE === "server" ? serverStore : localStore);
+
+// Works out where we are running: Cloudflare with a database, or anywhere else.
+async function detectMode() {
+  if (location.protocol === "file:") return "local";
+  let res;
+  try { res = await fetch("/api/entries", { cache: "no-store", headers: { "x-passcode": passcode } }); }
+  catch (e) { return "server"; } // hosted but offline right now: show the error and let them retry
+  if (!(res.headers.get("content-type") || "").includes("application/json")) return "local"; // plain hosting, no functions
+  if (res.status === 401) return "locked";
+  if (res.status === 503) { try { serverNote = (await res.json()).error; } catch (e) {} return "local"; }
+  return "server";
+}
+
+async function reload() {
+  try {
+    const rows = await store().list();
+    entries = sortEntries((rows || []).map(r => ({ ...r, amount: Number(r.amount), share: r.share == null ? null : Number(r.share) })));
+    lastSync = new Date();
+    loaded = true; loadError = false;
+  } catch (err) {
+    if (!loaded) loadError = true;
+    if (err.message !== "Passcode needed") toast(err.message);
+  }
+  render();
+}
+
+/* ---------- rendering ---------- */
+function render() {
+  $("#tagline").textContent = `${names.A} & ${names.B}`;
+  document.title = `Shared Expenses · ${names.A} & ${names.B}`;
+  renderBalance();
+  renderSummary();
+  renderList();
+  renderStatus();
+}
+
+// Banknote-style rosette drawn behind the balance.
+(function drawGuilloche() {
+  let g = "";
+  for (let i = 0; i < 36; i++) g += `<ellipse rx="112" ry="40" transform="rotate(${i * 5})"/>`;
+  for (let i = 0; i < 12; i++) g += `<ellipse rx="66" ry="22" transform="rotate(${i * 15})"/>`;
+  $("#balance").insertAdjacentHTML("afterbegin",
+    `<svg class="guilloche" viewBox="-120 -120 240 240" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width=".6">${g}<circle r="116"/><circle r="70"/></g></svg>`);
+})();
+
+// Counts the big number from its old value to the new one when the balance changes.
+let shown = null, raf;
+function showAmount(target) {
+  const el = $("#big");
+  cancelAnimationFrame(raf);
+  if (shown === null || reduceMotion || shown === target) { el.textContent = money(target); shown = target; return; }
+  const from = shown, start = performance.now(), dur = 480, whole = target % 100 === 0 && from % 100 === 0;
+  const step = now => {
+    const k = Math.min(1, (now - start) / dur), e = 1 - Math.pow(1 - k, 3);
+    let v = from + (target - from) * e;
+    if (whole) v = Math.round(v / 100) * 100;
+    el.textContent = money(v);
+    if (k < 1) raf = requestAnimationFrame(step); else shown = target;
+  };
+  raf = requestAnimationFrame(step);
+}
+
+function renderBalance() {
+  const panel = $("#balance"), note = $("#heroNote"), settleBtn = $("#settleBtn");
+  $("#retryBtn").hidden = !(!loaded && loadError);
+  if (!loaded) {
+    panel.dataset.state = "empty";
+    $("#who").textContent = loadError ? "Couldn't load transactions" : "Loading…";
+    note.textContent = "Check your internet connection, then tap Try again.";
+    note.hidden = !loadError; settleBtn.hidden = true;
+    return;
+  }
+  const t = calc(entries);
+  if (!entries.length) {
+    panel.dataset.state = "empty";
+    $("#faces").innerHTML = av("A") + av("B");
+    $("#who").textContent = "No transactions yet";
+    note.textContent = "Add your first transaction to get started."; note.hidden = false;
+    settleBtn.hidden = true; showAmount(0);
+  } else if (isSettled(t.net)) {
+    panel.dataset.state = "settled";
+    $("#faces").innerHTML = av("A") + av("B");
+    $("#who").textContent = "All settled up";
+    note.textContent = "Nobody owes anything right now."; note.hidden = false;
+    settleBtn.hidden = true; showAmount(0);
+  } else {
+    const d = t.net > 0 ? "B" : "A", c = other(d);
+    panel.dataset.state = d;
+    $("#faces").innerHTML = av(d) + av(c);
+    $("#who").textContent = `${names[d]} owes ${names[c]}`;
+    note.hidden = true;
+    settleBtn.hidden = false;
+    showAmount(Math.abs(t.net));
+  }
+}
+
+function renderSummary() {
+  const wrap = $("#summaryWrap");
+  if (!loaded || !entries.length) { wrap.hidden = true; return; }
+  const t = calc(entries);
+  const person = (k, paid, share, back) => `
+    <div class="person">
+      <div class="p-head">${av(k)}<span>${esc(names[k])}</span></div>
+      <div class="kv"><span>Paid</span><b class="num">${money(paid)}</b></div>
+      <div class="kv"><span>Owes ${esc(names[other(k)])}</span><b class="num">${money(share)}</b></div>
+      <div class="kv"><span>Repaid</span><b class="num">${money(back)}</b></div>
+    </div>`;
+  $("#summary").innerHTML =
+    `<div class="total"><span>Total shared spending</span><b class="num">${money(t.total)}</b></div>
+     <div class="people">${person("A", t.aPaid, t.aShare, t.aBack)}${person("B", t.bPaid, t.bShare, t.bBack)}</div>`;
+  wrap.hidden = false;
+}
+
+function rowHTML(e) {
+  const p = e.payer, o = other(p), paise = toPaise(e.amount);
+  if (e.kind === "settle") {
+    return `<button class="tx" data-id="${esc(e.id)}">${icon("repay", "ok")}
+      <span class="mid"><span class="t">${esc(e.note || "Repayment")}</span><span class="s">${esc(names[p])} paid ${esc(names[o])} back</span></span>
+      <span class="r"><span class="amt num t-ok">${money(paise)}</span><span class="eff t-ok">repaid</span></span></button>`;
+  }
+  const owed = owedOf(e, paise);
+  const how = e.kind === "half" ? "half split" : e.kind === "custom" ? "custom split" : "full payment";
+  return `<button class="tx" data-id="${esc(e.id)}">${icon(categoryOf(e.note), p)}
+    <span class="mid"><span class="t">${esc(e.note || "Expense")}</span><span class="s">Paid by ${esc(names[p])}, ${how}</span></span>
+    <span class="r"><span class="amt num">${money(paise)}</span><span class="eff t-${o}"><span class="eff-name">${esc(names[o])} </span>owes ${money(owed)}</span></span></button>`;
+}
+
+function renderList() {
+  const list = $("#list");
+  $("#count").textContent = entries.length ? entries.length + (entries.length === 1 ? " transaction" : " transactions") : "";
+  if (!loaded) { list.innerHTML = ""; return; }
+  if (!entries.length) {
+    list.innerHTML = `<div class="card empty">${icon("empty", "")}<b>No transactions yet</b>When one of you pays for something, tap Add transaction and it will appear here.</div>`;
+    return;
+  }
+  const groups = [];
+  for (const e of entries) {
+    const label = dayLabel(e.spent_on);
+    if (!groups.length || groups[groups.length - 1].label !== label) groups.push({ label, items: [] });
+    groups[groups.length - 1].items.push(e);
+  }
+  list.innerHTML = groups.map(g => {
+    const spent = g.items.filter(e => e.kind !== "settle").reduce((s, e) => s + toPaise(e.amount), 0);
+    return `<div class="day"><div class="day-head"><span>${esc(g.label)}</span><span class="num">${spent ? money(spent) + " spent" : ""}</span></div>
+      <div class="card rows">${g.items.map(rowHTML).join("")}</div></div>`;
+  }).join("");
+}
+
+function renderStatus() {
+  const online = MODE === "server";
+  $("#refreshBtn").hidden = !online;
+  const s = $("#status");
+  s.classList.toggle("live", online && !!lastSync && !loadError);
+  s.querySelector("span").textContent = online
+    ? (lastSync ? "Synced, updated " + lastSync.toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit" }) : (loadError ? "Not connected" : "Connecting…"))
+    : (serverNote ? "Database not connected, saving on this phone only" : "Saved on this phone only");
+}
+
+/* ---------- sheets & dialogs ---------- */
+let confirmResolve = null;
+function openOverlay(id) { $("#" + id).classList.add("open"); document.body.style.overflow = "hidden"; }
+function closeOverlay(el) {
+  el.classList.remove("open");
+  if (el.id === "confirmOverlay" && confirmResolve) { const r = confirmResolve; confirmResolve = null; r(false); }
+  if (!document.querySelector(".overlay.open")) document.body.style.overflow = "";
+}
+document.querySelectorAll(".overlay").forEach(o => {
+  o.addEventListener("click", e => { if (e.target === o || e.target.closest("[data-close]")) closeOverlay(o); });
+});
+document.addEventListener("keydown", e => {
+  if (e.key !== "Escape") return;
+  const open = document.querySelectorAll(".overlay.open");
+  if (open.length) closeOverlay(open[open.length - 1]); // close only the top one
+});
+
+// Asks before anything is deleted. Resolves true only if "Delete" is pressed.
+const TRASH_ICON = $("#cIcon").innerHTML;
+const UPLOAD_ICON = '<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 18a4.5 4.5 0 0 1-.6-8.96A6 6 0 0 1 18 8.5a4 4 0 0 1-.5 9.5"/><path d="M12 12v8M9 15l3-3 3 3"/></svg>';
+function confirmDelete({ title, body, ok = "Delete", cancel = "Keep it", tone = "danger" }) {
+  $(".dialog").classList.toggle("neutral", tone !== "danger");
+  $("#cIcon").innerHTML = tone === "danger" ? TRASH_ICON : UPLOAD_ICON;
+  $("#cTitle").textContent = title;
+  $("#cBody").innerHTML = body;
+  $("#cOk").textContent = ok;
+  $("#cCancel").textContent = cancel;
+  return new Promise(resolve => {
+    confirmResolve = resolve;
+    openOverlay("confirmOverlay");
+    $("#cCancel").focus();
+  });
+}
+$("#cOk").addEventListener("click", () => {
+  const r = confirmResolve; confirmResolve = null;
+  closeOverlay($("#confirmOverlay"));
+  if (r) r(true);
+});
+$("#cCancel").addEventListener("click", () => closeOverlay($("#confirmOverlay")));
+
+/* ---------- new / edit transaction ---------- */
+const form = $("#entryForm"), saveBtn = $("#saveBtn"), deleteBtn = $("#deleteBtn");
+let draft = { id: null, payer: "A", kind: "half" };
+let busy = false;
+const saveLabel = () => (draft.id ? "Save changes" : draft.kind === "settle" ? "Save repayment" : "Save transaction");
+
+function openEntry(entry, preset) {
+  const e = entry || Object.assign({ payer: "A", kind: "half", amount: "", note: "", spent_on: todayISO() }, preset || {});
+  draft = { id: entry ? entry.id : null, payer: e.payer, kind: e.kind };
+  $("#entryTitle").textContent = entry ? "Edit transaction" : (e.kind === "settle" ? "Record repayment" : "New transaction");
+  $("#amount").value = e.amount === "" ? "" : String(Number(e.amount));
+  $("#note").value = e.note || "";
+  $("#share").value = e.kind === "custom" && e.share ? String(Number(e.share)) : "";
+  $("#date").value = String(e.spent_on || todayISO()).slice(0, 10);
+  form.querySelector(`input[name=kind][value=${e.kind}]`).checked = true;
+  deleteBtn.hidden = !entry;
+  syncEntryUI();
+  openOverlay("entryOverlay");
+  form.scrollTop = 0;
+  if (!entry) $("#amount").focus({ preventScroll: true }); // immediate, so it can't steal focus later (and opens the keypad on iPhone)
+}
+
+function syncEntryUI() {
+  const p = draft.payer, o = other(p);
+  form.querySelectorAll("#payerSeg button").forEach(b => {
+    const k = b.dataset.payer;
+    b.setAttribute("aria-pressed", String(k === p));
+    b.innerHTML = av(k) + `<span class="n">${esc(names[k])}</span>`;
+  });
+  form.querySelector("[data-k=half]").textContent = `${names[o]} owes half`;
+  form.querySelector("[data-k=full]").textContent = `${names[o]} owes all of it`;
+  form.querySelector("[data-k=custom]").textContent = `You type ${names[o]}'s share`;
+  form.querySelector("[data-k=settle]").textContent = `${names[p]} pays ${names[o]} back`;
+  draft.kind = form.querySelector("input[name=kind]:checked").value;
+  $("#shareBox").hidden = draft.kind !== "custom";
+  $("#shareLabel").textContent = `How much does ${names[o]} owe?`;
+  if (!busy) saveBtn.textContent = saveLabel();
+  updatePreview();
+}
+
+function updatePreview() {
+  const pv = $("#preview");
+  const amt = parseAmount($("#amount").value);
+  if (!(amt > 0)) { pv.innerHTML = `<div class="sub" style="margin:0">Enter an amount to see the new balance.</div>`; $("#shareHint").textContent = ""; return; }
+  const p = draft.payer, o = other(p), paise = toPaise(amt);
+  if (draft.kind === "custom") {
+    const sh = parseAmount($("#share").value), hint = $("#shareHint");
+    if (!(sh > 0) || toPaise(sh) > paise) {
+      hint.textContent = sh > 0 ? `That's more than the ₹${amt.toLocaleString("en-IN")} paid. Enter up to ${money(paise)}.` : `Enter an amount up to ${money(paise)}.`;
+      hint.classList.toggle("bad", sh > 0);
+      pv.innerHTML = `<div class="sub" style="margin:0">Enter ${esc(names[o])}'s share to see the new balance.</div>`;
+      return;
+    }
+    hint.classList.remove("bad");
+    hint.textContent = `${names[p]}'s own share: ${money(paise - toPaise(sh))}`;
+  }
+  const custom = draft.kind === "custom" ? parseAmount($("#share").value) : null;
+  const effect = draft.kind === "custom" ? `${esc(names[o])}'s share: <b>${money(toPaise(custom))}</b>`
+    : draft.kind === "half" ? `${esc(names[o])}'s share: <b>${money(paise / 2)}</b>`
+    : draft.kind === "full" ? `${esc(names[o])}'s share: <b>${money(paise)}</b>`
+    : `${esc(names[p])} pays back <b>${money(paise)}</b>`;
+  const t = calc([...entries.filter(e => e.id !== draft.id), { payer: p, kind: draft.kind, amount: amt, share: custom }]);
+  const bal = isSettled(t.net) ? "all settled up"
+    : `${esc(names[t.net > 0 ? "B" : "A"])} owes ${esc(names[t.net > 0 ? "A" : "B"])} ${money(t.net)}`;
+  pv.innerHTML = `${effect}<div class="sub">Balance after saving: ${bal}</div>`;
+}
+
+$("#payerSeg").addEventListener("click", e => {
+  const b = e.target.closest("button[data-payer]"); if (!b) return;
+  draft.payer = b.dataset.payer; syncEntryUI();
+});
+form.querySelectorAll("input[name=kind]").forEach(r => r.addEventListener("change", syncEntryUI));
+$("#amount").addEventListener("input", updatePreview);
+$("#share").addEventListener("input", updatePreview);
+
+form.addEventListener("submit", async ev => {
+  ev.preventDefault();
+  if (busy) return;
+  const amt = parseAmount($("#amount").value);
+  if (!(amt > 0)) { toast("Enter an amount, like 250 or 99.50"); $("#amount").focus(); return; }
+  let share = null;
+  if (draft.kind === "custom") {
+    share = parseAmount($("#share").value);
+    if (!(share > 0) || toPaise(share) > toPaise(amt)) {
+      toast(`Enter ${names[other(draft.payer)]}'s share, up to ${money(toPaise(amt))}`); $("#share").focus(); return;
+    }
+  }
+  const row = { payer: draft.payer, kind: draft.kind, amount: amt, share, note: $("#note").value.trim(), spent_on: $("#date").value || todayISO() };
+  const editing = !!draft.id;
+  busy = true; saveBtn.disabled = true; saveBtn.textContent = "Saving…";
+  try {
+    if (editing) await store().update(draft.id, row); else await store().add(row);
+    ls.set(K.lastPayer, row.payer);
+    closeOverlay($("#entryOverlay"));
+    await reload();
+    toast(editing ? "Changes saved" : row.kind === "settle" ? "Repayment saved" : "Transaction saved");
+  } catch (err) { toast(err.message || "Couldn't save. Try again."); }
+  finally { busy = false; saveBtn.disabled = false; saveBtn.textContent = saveLabel(); }
+});
+
+function describe(e) {
+  const what = e.note ? `“${esc(e.note)}”` : (e.kind === "settle" ? "This repayment" : "This expense");
+  return `${what}, <b>${money(toPaise(e.amount))}</b> paid by ${esc(names[e.payer])} on ${shortDate(e.spent_on)}`;
+}
+
+deleteBtn.addEventListener("click", async () => {
+  const e = entries.find(x => x.id === draft.id);
+  if (!e) return;
+  const ok = await confirmDelete({
+    title: "Delete this transaction?",
+    body: `${describe(e)}. The balance will be recalculated without it.`
+  });
+  if (!ok) return;
+  try {
+    await store().remove(e.id);
+    closeOverlay($("#entryOverlay"));
+    await reload();
+    toast("Transaction deleted", { label: "Undo", fn: async () => {
+      try { await store().restore(e); await reload(); toast("Transaction restored"); } catch (err) { toast(err.message); }
+    } });
+  } catch (err) { toast(err.message); }
+});
+
+$("#addBtn").addEventListener("click", () => openEntry(null, { payer: ls.get(K.lastPayer, "A") === "B" ? "B" : "A" }));
+$("#settleBtn").addEventListener("click", () => {
+  const t = calc(entries);
+  if (isSettled(t.net)) return;
+  openEntry(null, { payer: t.net > 0 ? "B" : "A", kind: "settle", amount: Math.round(Math.abs(t.net)) / 100 });
+});
+$("#list").addEventListener("click", e => {
+  const b = e.target.closest(".tx"); if (!b) return;
+  const entry = entries.find(x => String(x.id) === b.dataset.id);
+  if (entry) openEntry(entry);
+});
+$("#refreshBtn").addEventListener("click", async () => { await reload(); toast("Up to date"); });
+document.addEventListener("visibilitychange", () => { if (MODE === "server" && document.visibilityState === "visible" && $("#lock").hidden) reload(); });
+// Keep both phones up to date while the app is open.
+setInterval(() => {
+  if (MODE === "server" && document.visibilityState === "visible" && $("#lock").hidden && !document.querySelector(".overlay.open")) reload();
+}, 60000);
+$("#retryBtn").addEventListener("click", () => { $("#who").textContent = "Loading…"; reload(); });
+
+/* ---------- settings ---------- */
+const syncNameAvatars = () => { $("#avA").textContent = initial($("#nameA").value || "?"); $("#avB").textContent = initial($("#nameB").value || "?"); };
+$("#nameA").addEventListener("input", syncNameAvatars);
+$("#nameB").addEventListener("input", syncNameAvatars);
+
+$("#settingsBtn").addEventListener("click", () => {
+  $("#nameA").value = names.A; $("#nameB").value = names.B; syncNameAvatars();
+  $("#modeInfo").textContent = MODE === "server"
+    ? "Synced with your Cloudflare database. Both phones see the same transactions."
+    : serverNote
+      ? serverNote + " Until then, transactions are saved on this phone only."
+      : "Transactions are saved in this browser on this phone only. Put the app on Cloudflare Pages with a D1 database to share them between both phones.";
+  $("#lockPhoneWrap").hidden = !(MODE === "server" && passcode);
+  openOverlay("settingsOverlay");
+});
+
+$("#saveNamesBtn").addEventListener("click", async () => {
+  const next = { A: $("#nameA").value.trim() || CONFIG.NAME_A, B: $("#nameB").value.trim() || CONFIG.NAME_B };
+  if (MODE === "server") {
+    try { await srv("PUT", "/names", next); } catch (err) { if (err.message !== "Passcode needed") toast(err.message); return; }
+  }
+  names = next; ls.set(K.names, names);
+  render(); closeOverlay($("#settingsOverlay")); toast("Names saved");
+});
+
+$("#lockPhoneBtn").addEventListener("click", () => {
+  passcode = ""; ls.set(K.pass, "");
+  closeOverlay($("#settingsOverlay"));
+  showLock("This phone is locked. Enter the passcode to open it again.");
+});
+
+$("#exportBtn").addEventListener("click", () => {
+  const data = { app: "hisaab", version: 1, exported_at: new Date().toISOString(), names, entries };
+  const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob); a.download = `shared-expenses-backup-${todayISO()}.json`;
+  document.body.appendChild(a); a.click();
+  setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+});
+
+$("#importBtn").addEventListener("click", () => $("#importFile").click());
+$("#importFile").addEventListener("change", async ev => {
+  const f = ev.target.files[0]; ev.target.value = "";
+  if (!f) return;
+  let data, clean;
+  try {
+    data = JSON.parse(await f.text());
+    const rows = (Array.isArray(data) ? data : data.entries) || [];
+    clean = rows
+      .filter(r => r && (r.payer === "A" || r.payer === "B") && ["half", "full", "custom", "settle"].includes(r.kind) && Number(r.amount) > 0
+                   && (r.kind !== "custom" || (Number(r.share) > 0 && Number(r.share) <= Number(r.amount))))
+      .map(r => ({ payer: r.payer, kind: r.kind, amount: Number(r.amount), share: r.kind === "custom" ? Number(r.share) : null, note: r.note || "",
+                   spent_on: String(r.spent_on || todayISO()).slice(0, 10), created_at: r.created_at || new Date().toISOString() }));
+    if (!clean.length) throw new Error("empty");
+  } catch (err) { toast("That file isn't a backup from this app"); return; }
+  const ok = await confirmDelete({
+    title: "Restore this backup?",
+    body: `Your current <b>${entries.length}</b> transactions will be replaced with the <b>${clean.length}</b> in the backup.`,
+    ok: "Restore", cancel: "Cancel", tone: "neutral"
+  });
+  if (!ok) return;
+  const before = entries.slice();
+  try {
+    await store().replaceAll(clean);
+    const n = data.names;
+    if (n && typeof n.A === "string" && typeof n.B === "string") { names = { A: n.A, B: n.B }; ls.set(K.names, names); }
+    closeOverlay($("#settingsOverlay"));
+    await reload();
+    toast(`Backup restored, ${clean.length} transactions`, { label: "Undo", fn: async () => {
+      try { await store().replaceAll(before); await reload(); toast("Previous transactions brought back"); } catch (err) { toast(err.message); }
+    } });
+  } catch (err) { toast(err.message); }
+});
+
+$("#clearBtn").addEventListener("click", async () => {
+  if (!entries.length) { toast("There are no transactions to delete"); return; }
+  const ok = await confirmDelete({
+    title: "Delete all transactions?",
+    body: `All <b>${entries.length}</b> transactions will be removed and the balance will reset to ₹0. Download a backup first if you might need them.`,
+    ok: "Delete all", cancel: "Keep them"
+  });
+  if (!ok) return;
+  const before = entries.slice();
+  try {
+    await store().clear();
+    closeOverlay($("#settingsOverlay"));
+    await reload();
+    toast("All transactions deleted", { label: "Undo", fn: async () => {
+      try { await store().replaceAll(before); await reload(); toast("Transactions restored"); } catch (err) { toast(err.message); }
+    } });
+  } catch (err) { toast(err.message); }
+});
+
+/* ---------- passcode screen ---------- */
+function showLock(message) {
+  document.querySelectorAll(".overlay.open").forEach(o => o.classList.remove("open"));
+  $("#lockText").textContent = message || "Enter the passcode to open your shared expenses.";
+  $("#lockErr").hidden = true;
+  $("#pass").value = "";
+  $("#lock").hidden = false;
+  document.body.style.overflow = "hidden";
+  setTimeout(() => $("#pass").focus(), 50);
+}
+$("#lockForm").addEventListener("submit", async ev => {
+  ev.preventDefault();
+  const value = $("#pass").value.trim();
+  if (!value) { $("#pass").focus(); return; }
+  const btn = $("#unlockBtn"), err = $("#lockErr");
+  btn.disabled = true; btn.textContent = "Checking…"; err.hidden = true;
+  try {
+    const res = await fetch("/api/entries", { cache: "no-store", headers: { "x-passcode": value } });
+    if (res.status === 401) { err.textContent = "That passcode isn't right. Try again."; err.hidden = false; $("#pass").select(); return; }
+    passcode = value; ls.set(K.pass, value);
+    $("#lock").hidden = true; document.body.style.overflow = "";
+    MODE = "server";
+    await reload();
+    offerUpload();
+  } catch (e) {
+    err.textContent = "Couldn't reach the server. Check your internet connection."; err.hidden = false;
+  } finally { btn.disabled = false; btn.textContent = "Unlock"; }
+});
+
+// If this phone saved transactions before the database was connected, offer to upload them once.
+async function offerUpload() {
+  if (MODE !== "server" || !loaded || entries.length || ls.get(K.migrated, false)) return;
+  const local = await localStore.list();
+  if (!local.length) return;
+  const ok = await confirmDelete({
+    tone: "neutral", title: "Move your transactions online?",
+    body: `This phone has <b>${local.length}</b> transactions saved from before. Upload them so you both can see them.`,
+    ok: "Upload", cancel: "Not now"
+  });
+  ls.set(K.migrated, true);
+  if (!ok) return;
+  try { await serverStore.addMany(local); await reload(); toast(`Uploaded ${local.length} transactions`); }
+  catch (e) { ls.set(K.migrated, false); if (e.message !== "Passcode needed") toast(e.message); }
+}
+
+/* ---------- start ---------- */
+(async function start() {
+  render();
+  const mode = await detectMode();
+  if (mode === "locked") { MODE = "server"; render(); showLock(); return; }
+  MODE = mode;
+  await reload();
+  if (MODE === "local" && serverNote) toast("Database not connected yet. See Settings.");
+  offerUpload();
+})();
+</script>
+</body>
+</html>
