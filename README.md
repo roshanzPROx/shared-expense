@@ -57,7 +57,7 @@ Edit a file on GitHub and commit it. Cloudflare redeploys automatically within a
 
 ## Or deploy from your computer with Wrangler
 
-Run these from inside the `shared-expenses` folder (so the `functions` folder is included):
+Run these from inside the `shared-expenses` folder (so the `functions` folder is  included):
 
 ```bash
 npx wrangler login
