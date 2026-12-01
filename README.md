@@ -4,7 +4,7 @@ A small app for tracking who owes whom. It runs on **Cloudflare Pages** with a f
 
 **What it does**
 - **Add expense:** who paid, how much, a **reason**, and how to split it: **half**, **full payment** (the other person owes all of it) or a **custom** amount you type.
-- **Repayment:** its own green "Pay back" screen (not the expense form). It shows who pays whom (with a swap button), a big amount, one-tap **Full** / **Half** of what's owed, a note, the payment screenshot, and what the balance will be afterwards.
+- **Repayment:** tap **Settle up** on the balance card to open the green "Pay back" screen (separate from the expense form). It shows who pays whom (with a swap button), a big amount, one-tap **Full** / **Half** of what's owed, a note, the payment screenshot, and what the balance will be afterwards.
 - **Screenshots:** attach up to 4 per transaction (bills, UPI receipts). They're shrunk on the phone to about 100–300 KB and stored in the same free D1 database, so there's nothing extra to set up or pay for. The free 500 MB database holds roughly 2,000 screenshots. Settings shows how much space they use.
 - Both phones stay in sync, with an optional passcode, Undo on every delete, and backups.
 
