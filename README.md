@@ -41,7 +41,7 @@ schema.sql        the database tables (the app creates them by itself; this is f
 2. Recommended: go to **Settings → Variables and Secrets → Add**.
    - Type: **Secret**, Name: `APP_PASSCODE`, Value: a passcode you both will use, for example `482916`.
    - Click **Save**.
-3. Go to **Deployments**, open the menu (⋯) on the latest deployment and choose **Retry deployment**. New settings only take effect after a new deployment.
+3. Go to **Deployments**, open the menu (⋯) on the latest deployment and choose **Retry  deployment**. New settings only take effect after a new deployment.
 
 ### 5. Use it
 - Open `https://<your-project>.pages.dev` on both phones and enter the passcode.
